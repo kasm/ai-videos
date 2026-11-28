@@ -5,11 +5,13 @@
 // `setup` alone makes the environment they run in, a folder of the tool's cache: from the machine's Python
 // 3.12 it makes a virtual environment, and installs into it the packages python/requirements.txt pins, each
 // at one version, each file checked against its sha256 (python/lock.py makes the list). What the machine has
-// installed of its own is not seen from it. No other command installs anything.
+// installed of its own is not seen from it. An environment it finished for other lists is brought to these:
+// what differs is installed, what they no longer name is removed. Either way it is done only when pip's own
+// list of what is installed is the lists. No other command installs anything.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { run } from "./render.ts";
@@ -35,20 +37,46 @@ export function pinnedVersion(name: string): string {
   return version;
 }
 
+/** A package's name as pip compares names: Typing_Extensions is typing-extensions. */
+const packageName = (name: string): string => name.toLowerCase().replace(/[-_.]+/g, "-");
+
+/** What the lists pin, by name: each package's version. */
+export function pinnedList(): Map<string, string> {
+  const pins = new Map<string, string>();
+  for (const list of LISTS) for (const [, name, version] of listText(list).matchAll(/^([A-Za-z0-9][A-Za-z0-9._-]*)==(\S+)/gm)) pins.set(packageName(name!), version!);
+  return pins;
+}
+
+/**
+ * How what is installed differs from the lists: `extra`, the packages they do not name (pip itself is the
+ * environment's own), and `wrong`, a line for each they name that is not there at its version.
+ */
+export function unlisted(installed: { name: string; version: string }[], pins = pinnedList()): { extra: string[]; wrong: string[] } {
+  const there = new Map(installed.map(({ name, version }) => [packageName(name), version]));
+  return {
+    extra: installed.map(({ name }) => name).filter((name) => !pins.has(packageName(name)) && packageName(name) !== "pip"),
+    wrong: Array.from(pins).filter(([name, version]) => there.get(name) !== version).map(([name, version]) => `${name} ${version}${there.has(name) ? ` (${there.get(name)} is installed)` : " (not installed)"}`),
+  };
+}
+
 /** The environment in a folder: its Python, and the record `setup` writes last, of the lists it installed. */
 export const pythonIn = (dir: string) => ({ exe: path.join(dir, ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"])), record: path.join(dir, "installed.json") });
 
+/** The record of an environment `setup` finished: the Python that made it, and the lists it installed, as their hash. */
+function recorded(dir: string): { python?: unknown; packages?: unknown } | undefined {
+  try {
+    return JSON.parse(readFileSync(pythonIn(dir).record, "utf8")) as { python?: unknown; packages?: unknown };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Why the environment in `dir` is not the one the lists pin, as a missing piece is named; nothing when it is. */
 export function pythonLacks(dir: string): string | undefined {
-  const { exe, record } = pythonIn(dir);
-  if (!existsSync(exe)) return `${WHAT}: none in ${dir}`;
-  let installed: unknown;
-  try {
-    installed = (JSON.parse(readFileSync(record, "utf8")) as { packages?: unknown }).packages;
-  } catch {
-    return `${WHAT}: not all installed in ${dir}`;
-  }
-  return installed === pinnedPackages() ? undefined : `${WHAT}: those in ${dir} are of another list than python/requirements.txt is now`;
+  if (!existsSync(pythonIn(dir).exe)) return `${WHAT}: none in ${dir}`;
+  const record = recorded(dir);
+  if (!record) return `${WHAT}: not all installed in ${dir}`;
+  return record.packages === pinnedPackages() ? undefined : `${WHAT}: those in ${dir} are of another list than python/requirements.txt is now`;
 }
 
 /** A command that starts a Python, and the Python it starts, as it says itself. */
@@ -89,27 +117,36 @@ function runLines(exe: string, args: string[], line: (text: string) => void): Pr
 }
 
 /**
- * `setup`'s part: the environment made in `dir`, or kept when it is the one the lists pin. Gives why it
- * could not be made on this machine (no Python the lists are for), and throws when its making failed.
+ * `setup`'s part: the environment made in `dir`, or kept when it is the one the lists pin. One that `setup`
+ * finished for other lists, by the same Python, is brought to these in place: pip installs what differs,
+ * and what they no longer name is removed. Any other is made anew. Gives why it could not be made on this
+ * machine (no Python the lists are for), and throws when its making failed.
  */
 export async function setupPython(dir: string, log: (msg: string) => void): Promise<string | undefined> {
   if (pythonLacks(dir) === undefined) return void log(`  kept: ${dir}`);
   const python = await findPython();
   if (typeof python === "string") return python;
-  const [exe, ...args] = python.command;
-  // Made anew, what a stopped setup left is cleared: nothing of the machine's own packages is seen from it.
-  const made = await run(exe!, [...args, "-m", "venv", "--clear", dir]);
-  if (made.code !== 0) throw new Error(`Python ${python.version} could not make an environment in ${dir}:\n${made.stdout}${made.stderr}`);
   const env = pythonIn(dir);
+  if (existsSync(env.exe) && recorded(dir)?.python === python.version) log("  it is of other lists than python/requirements.txt is now: what differs is installed, the rest kept");
+  else {
+    const [exe, ...args] = python.command;
+    // Made anew, what a stopped setup left is cleared: nothing of the machine's own packages is seen from it.
+    const made = await run(exe!, [...args, "-m", "venv", "--clear", dir]);
+    if (made.code !== 0) throw new Error(`Python ${python.version} could not make an environment in ${dir}:\n${made.stdout}${made.stderr}`);
+  }
+  // Not whole until it is checked, below: one stopped half-way is made anew.
+  await rm(env.record, { force: true });
   // pip by itself: no setting of the user's, no cache of its own, no question; a file whose sha256 is not the one pinned is refused.
-  const pip = ["-I", "-m", "pip", "--isolated", "install", "--no-input", "--disable-pip-version-check", "--no-cache-dir", "--progress-bar", "off", "--require-hashes", "--no-deps"];
+  const pip = ["-I", "-m", "pip", "--isolated"];
+  const quiet = ["--no-input", "--disable-pip-version-check"];
+  const install = [...pip, "install", ...quiet, "--no-cache-dir", "--progress-bar", "off", "--require-hashes", "--no-deps"];
   const steps: [string, string[]][] = [
     ["build.txt", ["--only-binary", ":all:"]],
     // The packages published as sources alone are built by what the first list installed, and by nothing fetched for it.
     ["requirements.txt", ["--no-build-isolation"]],
   ];
   for (const [list, how] of steps) {
-    const { code, said } = await runLines(env.exe, [...pip, ...how, "-r", path.join(PROGRAMS, list)], (text) => {
+    const { code, said } = await runLines(env.exe, [...install, ...how, "-r", path.join(PROGRAMS, list)], (text) => {
       // Of what pip says, the big downloads and the end: a line for each of 150 packages is no news.
       const size = text.match(/^\s*Downloading (\S+) \(([\d.]+) ([kMG])B\)/);
       if (size && (size[3] === "G" || (size[3] === "M" && Number(size[2]) >= 30))) log(`  ${decodeURIComponent(size[1]!.split("/").pop()!)}: ${size[2]} ${size[3]}B`);
@@ -117,6 +154,20 @@ export async function setupPython(dir: string, log: (msg: string) => void): Prom
     });
     if (code !== 0) throw new Error(`pip could not install python/${list} into ${dir} (exit ${code}):\n${said.split("\n").slice(-25).join("\n")}`);
   }
+  // What pip has installed is the lists, and nothing more: an environment brought from other lists may hold what these dropped.
+  const installed = async (): Promise<{ name: string; version: string }[]> => {
+    const listed = await run(env.exe, [...pip, "list", ...quiet, "--format", "json"]);
+    if (listed.code !== 0) throw new Error(`pip could not list what is installed in ${dir}:\n${listed.stdout}${listed.stderr}`);
+    return JSON.parse(listed.stdout) as { name: string; version: string }[];
+  };
+  const { extra } = unlisted(await installed());
+  if (extra.length) {
+    const removed = await run(env.exe, [...pip, "uninstall", ...quiet, "--yes", ...extra]);
+    if (removed.code !== 0) throw new Error(`pip could not remove ${extra.join(", ")} from ${dir}:\n${removed.stdout}${removed.stderr}`);
+    log(`  removed, as the lists name them no more: ${extra.join(", ")}`);
+  }
+  const { wrong } = unlisted(await installed());
+  if (wrong.length) throw new Error(`pip ran, and ${dir} still lacks what the lists pin: ${wrong.join(", ")}. Delete the folder and run setup again.`);
   await writeFile(env.record, `${JSON.stringify({ python: python.version, packages: pinnedPackages() }, null, 2)}\n`);
   return undefined;
 }
@@ -152,8 +203,11 @@ export class Worker<Ready extends object = object> {
   #said: string[] = [];
   #last: Promise<unknown> = Promise.resolve();
 
-  /** `program` is a file of the repo's python/, or with `exe` any program that talks so (a test's). */
-  constructor(dir: string, program: string, args: string[], exe: string = pythonIn(dir).exe, lead: string[] = ["-I", "-X", "utf8", "-u"]) {
+  /**
+   * `program` is a file of the repo's python/, or with `exe` any program that talks so (a test's). Python is
+   * started by itself (-I), and keeps no compiled copy of what it runs beside it, in the repo (-B).
+   */
+  constructor(dir: string, program: string, args: string[], exe: string = pythonIn(dir).exe, lead: string[] = ["-I", "-B", "-X", "utf8", "-u"]) {
     this.#name = path.basename(program);
     this.#start = () => spawn(exe, [...lead, program, ...args], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true, env: { ...process.env, ...quietEnv(dir) } });
   }
@@ -231,8 +285,15 @@ export class Worker<Ready extends object = object> {
     return asked;
   }
 
-  /** Its end: what waits is refused. A command that ends needs none. */
-  stop(): void {
-    this.#child?.kill();
+  /** Its end, done when the program is gone: what waits is refused. A command that ends needs none. */
+  stop(): Promise<void> {
+    const child = this.#child;
+    if (!child) return Promise.resolve();
+    // Held until it is gone, so that a command which waits for this does not end before it.
+    this.#hold(true);
+    return new Promise((resolve) => {
+      child.once("close", () => resolve());
+      child.kill();
+    });
   }
 }

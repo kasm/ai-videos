@@ -10,15 +10,14 @@ import sys
 import tempfile
 
 # The models' own programs, and the torch they were tried with: its build for CUDA 12.6, from PyTorch's index.
-# transformers and accelerate are as qwen-tts 0.1.1 pins them, so that the second model shares the environment.
+# qwen-tts pins its transformers and accelerate itself, and f5-tts runs on those: the two models share the environment.
 WANTED = [
     "f5-tts==1.2.0",
+    "qwen-tts==0.1.1",
     "ruaccent==1.6.0",
     "soundfile",
     "torch==2.12.0+cu126",
     "torchaudio==2.11.0+cu126",
-    "transformers==4.57.3",
-    "accelerate==1.12.0",
 ]
 # What builds the few packages that are published as sources alone: installed first, so their build is pinned too.
 BUILD = ["setuptools", "wheel"]

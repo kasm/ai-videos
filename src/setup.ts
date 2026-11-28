@@ -1,19 +1,20 @@
 // What the tool needs on this disk to run with the network off, and `setup`, the one command that
 // fetches it: the voice models, what marks a word's stress in Ukrainian and Russian (marks.ts),
-// HyperFrames' Chrome, and what ESpeech's voices run on: its files, and Python's packages (python.ts).
+// HyperFrames' Chrome, and what the readers' voices run on (readers.ts): each model's files, and Python's
+// packages (python.ts).
 // GSAP and the fonts come with npm (bundle.ts).
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdir, open, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { ESPEECH, ESPEECH_FILES, EspeechProvider, espeechLacks } from "./espeech.ts";
 import { STRESS_FILES, markerIn } from "./marks.ts";
 import { lacking, pinnedDir, type Pinned } from "./pinned.ts";
-import { setupPython } from "./python.ts";
+import { pythonLacks, setupPython } from "./python.ts";
+import { ReaderProvider, type ReaderModel } from "./readers.ts";
 import { hyperframes, hyperframesBin, run } from "./render.ts";
 import { SUPERTONIC, SUPERTONIC_FILES, SUPERTONIC_REVISION, SupertonicProvider } from "./supertonic.ts";
-import { KokoroProvider, MODEL, MODEL_FILES, type ModelProgress } from "./tts.ts";
+import { KokoroProvider, MODEL, MODEL_FILES, READER_MODELS, type ModelProgress } from "./tts.ts";
 
 /** The tool's caches: AI_VIDEOS_CACHE when it is set (a test, a bigger disk), else .cache/ in the tool. */
 export function cacheRoot(root: string): string {
@@ -44,10 +45,10 @@ function hyperframesVersion(root: string): string {
 
 /**
  * What a command needs: the voice (Kokoro's and Supertonic's models, and what marks a word's stress in
- * Ukrainian and Russian), to speak a line; Chrome, for anything HyperFrames draws or checks; ESpeech (its
- * files, and Python's packages), for a video one of whose voices is its.
+ * Ukrainian and Russian), to speak a line; Chrome, for anything HyperFrames draws or checks; a model of the
+ * readers' voices, ESpeech or Qwen (its files, and Python's packages), for a video one of whose voices is its.
  */
-export type Need = "voice" | "browser" | "espeech";
+export type Need = "voice" | "browser" | ReaderModel["key"];
 
 /** Supertonic's files, as any others that are pinned. */
 const SUPERTONIC_PINNED: Pinned = {
@@ -70,7 +71,13 @@ export function missing(root: string, cache: string, needs: Need[]): string[] {
     if (absent.length) lines.push(`the voice model (${MODEL}): ${absent.join(", ")} not in ${dir}`);
     for (const pinned of [SUPERTONIC_PINNED, ...STRESS_FILES]) lines.push(...lacking(paths.models, pinned));
   }
-  if (needs.includes("espeech")) lines.push(...espeechLacks(paths.models, paths.python));
+  const readers = READER_MODELS.filter((model) => needs.includes(model.key));
+  if (readers.length) {
+    // What two models share, RUAccent's files and Python's packages, is named once.
+    for (const pinned of new Set(readers.flatMap((model) => model.files))) lines.push(...lacking(paths.models, pinned));
+    const python = pythonLacks(paths.python);
+    if (python) lines.push(python);
+  }
   if (needs.includes("browser")) {
     const record = readRecord(paths.record);
     const version = hyperframesVersion(root);
@@ -160,9 +167,9 @@ async function fetchPinned(models: string, pinned: Pinned, progress: (info: Mode
 
 /**
  * `setup`: fetches the voice models and what marks a word's stress into the cache, and has HyperFrames
- * make sure of its Chrome, then records where that is; then what ESpeech's voices run on, its files and
- * Python's packages, on a machine with the Python they are pinned for, and says so on one without. What
- * is already there is kept, so running it again only checks.
+ * make sure of its Chrome, then records where that is; then what the readers' voices run on, Python's
+ * packages and each model's files, on a machine with the Python they are pinned for, and says so on one
+ * without. What is already there is kept, so running it again only checks.
  */
 export async function setup(root: string, cache: string, log: (msg: string) => void): Promise<void> {
   const paths = cachePaths(cache);
@@ -196,21 +203,31 @@ export async function setup(root: string, cache: string, log: (msg: string) => v
   log(`  ${browser}`);
 
   // Last, as it is the longest, and the rest needs none of it.
-  log(`\nESpeech's Russian voices: Python's packages (about 3.2 GB to fetch the first time, 5.6 GB on the disk) in ${paths.python}`);
+  const theirs = READER_MODELS.map((model) => `${model.name}'s`).join(" and ");
+  log(`\nThe readers' Russian voices, ${theirs}: Python's packages (about 3.2 GB to fetch the first time, 5.6 GB on the disk) in ${paths.python}`);
   const without = await setupPython(paths.python, log);
-  if (without) log(`  Left out, with ESpeech's voices: ${without}. No other voice needs Python.`);
+  if (without) log(`  Left out, with ${theirs} voices: ${without}. No other voice needs Python.`);
   else {
-    log(`  and ${ESPEECH} (about 2.9 GB the first time) in ${paths.models}`);
-    for (const pinned of ESPEECH_FILES) {
-      await fetchPinned(paths.models, pinned, progressLog(log));
-      log(`  ${pinned.what}: ${pinned.name}`);
+    const fetched = new Set<Pinned>();
+    for (const model of READER_MODELS) {
+      // What an earlier model fetched (RUAccent's files) is not counted again.
+      const own = model.files.filter((pinned) => !fetched.has(pinned));
+      const bytes = own.flatMap((pinned) => Object.values(pinned.files)).reduce((sum, file) => sum + file.size, 0);
+      log(`\n${model.name}'s voices (about ${(bytes / 1e9).toFixed(1)} GB the first time) in ${paths.models}`);
+      for (const pinned of own) {
+        await fetchPinned(paths.models, pinned, progressLog(log));
+        fetched.add(pinned);
+        log(`  ${pinned.what}: ${pinned.name}`);
+      }
+      // Its program is started and its models loaded, as a command will: so it says where it runs. Then it
+      // is ended, and the next model has the GPU's memory to itself.
+      const provider = new ReaderProvider(model, paths.models, paths.python, log);
+      log(`  ${(await provider.voices()).length} voices`);
+      await provider.stop();
     }
-    // Its program is started and its models loaded, as a command will: so it says where it runs.
-    const espeech = new EspeechProvider(paths.models, paths.python, log);
-    log(`  ${(await espeech.voices()).length} voices`);
   }
 
-  const left = missing(root, cache, ["voice", "browser", ...(without ? [] : ["espeech" as const])]);
+  const left = missing(root, cache, ["voice", "browser", ...(without ? [] : READER_MODELS.map((model) => model.key))]);
   if (left.length) throw new Error(`setup ran, but these are still missing:\n${left.map((l) => `  - ${l}`).join("\n")}`);
   log(`\nReady: every other command now runs with the network off.`);
 }

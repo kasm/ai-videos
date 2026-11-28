@@ -1,13 +1,13 @@
 // The tool's Python (python.ts), with no Python: a program asked line by line, here one of Node's that talks
-// as python/espeech.py does, and what is said of an environment that is not the one the lists pin. The
-// environment itself is made by `npm run video -- setup`, from the network.
+// as python/reader_voice.py has the tool's own talk, and what is said of an environment that is not the one
+// the lists pin. The environment itself is made by `npm run video -- setup`, from the network.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, test } from "node:test";
-import { Worker, findPython, pinnedPackages, pinnedVersion, pythonIn, pythonLacks } from "./python.ts";
+import { Worker, findPython, pinnedList, pinnedPackages, pinnedVersion, pythonIn, pythonLacks, unlisted } from "./python.ts";
 import { run } from "./render.ts";
 
 const scratch = await mkdtemp(path.join(os.tmpdir(), "ai-videos-python-"));
@@ -67,10 +67,22 @@ test("an error it answers is thrown, and it goes on; one that stops is said with
   assert.notEqual(again.pid, pid);
 });
 
+test("stopped, it is gone when the stop is done, and is started again when it is next asked", async () => {
+  const one = worker("ok");
+  after(() => one.stop());
+  const { pid } = await one.ask<Answer>({ n: 1 });
+  await one.stop();
+  assert.throws(() => process.kill(pid, 0), `the program ${pid} still runs`);
+  // One that was never started, or is stopped already, has nothing to stop.
+  await one.stop();
+  await worker("ok").stop();
+  assert.notEqual((await one.ask<Answer>({ n: 2 })).pid, pid);
+});
+
 test("one that fails before it is ready says why, and so does one that says what is no answer", async () => {
   await assert.rejects(worker("broken").ask({ n: 1 }), /^Error: program\.mjs: FileNotFoundError: no model here$/);
   await assert.rejects(worker("ok", path.join(scratch, "no-python.exe")).ask({ n: 1 }), /program\.mjs could not be started: /);
-  // What a library prints is no answer: the tool's programs send that elsewhere (python/espeech.py).
+  // What a library prints is no answer: the tool's programs send that elsewhere (python/reader_voice.py).
   const noisy = worker("noisy");
   after(() => noisy.stop());
   await assert.rejects(noisy.ready(), /program\.mjs answered what is no JSON: Download Vocos from huggingface/);
@@ -122,7 +134,24 @@ test("the lists pin each package at one version", () => {
   assert.equal(pinnedVersion("f5-tts"), "1.2.0");
   assert.equal(pinnedVersion("ruaccent"), "1.6.0");
   assert.match(pinnedVersion("torch"), /^\d+\.\d+\.\d+\+cu\d+$/);
+  // Both models' programs, and the transformers both run on: not transformers-stream-generator's version.
+  assert.equal(pinnedVersion("qwen-tts"), "0.1.1");
+  assert.equal(pinnedVersion("transformers"), "4.57.3");
   assert.throws(() => pinnedVersion("no-such-package"), /python\/requirements\.txt pins no no-such-package/);
+  // By name, as pip compares names: what builds the packages published as sources is among them.
+  const pins = pinnedList();
+  assert.ok(pins.size > 150, `${pins.size} packages`);
+  assert.deepEqual(["f5-tts", "qwen-tts", "huggingface-hub", "setuptools"].map((name) => pins.has(name)), [true, true, true, true]);
+  assert.equal(pins.get("torch"), pinnedVersion("torch"));
+});
+
+test("what is installed is the lists when nothing they pin is missing or of another version, and nothing is there beside", () => {
+  const pins = new Map([["torch", "2.12.0+cu126"], ["huggingface-hub", "0.36.2"], ["sox", "1.5.0"]]);
+  const installed = [{ name: "torch", version: "2.12.0+cu126" }, { name: "huggingface_hub", version: "0.36.2" }, { name: "sox", version: "1.5.0" }, { name: "pip", version: "24.2" }];
+  // pip is the environment's own, and a name is the same however it is spelled.
+  assert.deepEqual(unlisted(installed, pins), { extra: [], wrong: [] });
+  assert.deepEqual(unlisted([...installed.slice(0, 2), { name: "Left.Over", version: "1.0" }, { name: "sox", version: "1.4.1" }], pins), { extra: ["Left.Over"], wrong: ["sox 1.5.0 (1.4.1 is installed)"] });
+  assert.deepEqual(unlisted(installed.slice(1), pins).wrong, ["torch 2.12.0+cu126 (not installed)"]);
 });
 
 test("a machine with no Python the lists are for says so", async () => {

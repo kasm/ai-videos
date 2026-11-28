@@ -4,14 +4,13 @@
 // none in Cyrillic letters when that language is English, each stress they mark a vowel's, and each
 // sound that is played a file that ffmpeg reads. A plan's lines have the same voice check (unspoken).
 import path from "node:path";
-import { isEspeechVoice } from "./espeech.ts";
 import type { PluginHost } from "./make.ts";
 import { listed } from "./names.ts";
 import { NARRATOR, linesIn, type Checked, type CheckedLine, type Issue } from "./scenario.ts";
 import { LANGUAGES, voiceIn, type VideoScript, type Voices } from "./script.ts";
 import { measureSound } from "./sound.ts";
 import { STRESS, mismarked } from "./stress.ts";
-import { spokenIn, toolVoices, type Voice } from "./tts.ts";
+import { readerModelOf, spokenIn, toolVoices, type Voice } from "./tts.ts";
 import { LIBRARY_FILE, type VideoFile } from "./video-file.ts";
 
 /** A video's voices: the narrator's, the cast's, and the language its lines are said in. */
@@ -45,7 +44,7 @@ function unsayable(video: Voicing, who: string, voices: Voice[]): { wrong: strin
   const where = who === NARRATOR ? `the video's voice, in package.json's "ai-videos" or in the file` : `under it in ${LIBRARY_FILE}, or in the file's cast`;
   const beside = others.length === 0 ? "" : `, beside its others: voice: { ${[...others.map(([its, one]) => `${its}: ${one}`), `${language}: …`].join(", ")} }`;
   // Those a new video is offered (tts.ts, offeredVoices): a chat that is sent this picks from them, as from its prompt's.
-  const names = voices.filter((one) => spokenIn(one) === language && !isEspeechVoice(one.name)).map((one) => one.name);
+  const names = voices.filter((one) => spokenIn(one) === language && !readerModelOf(one.name)).map((one) => one.name);
   return { wrong, hint: `give ${who === NARRATOR ? `the ${NARRATOR}` : who} a voice in ${name}, ${where}${beside}; the ${name} voices are ${listed(names)}` };
 }
 

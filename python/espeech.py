@@ -1,48 +1,25 @@
 # ESpeech-TTS-1 RL-V2 (ESpeech's, on Hugging Face: an F5-TTS model for Russian), run as its page's demo runs it:
 # each word of a line that has no stress mark is given one by RUAccent, and f5-tts says the line in the voice of
 # a reader's clip (voices/ru/). The tool starts this once for a command (src/espeech.ts), and the two talk in
-# lines of JSON: a line to say comes on stdin, its sound goes back on stdout. Every file is read from the folders
-# given, and nothing is fetched.
-#   python -I -X utf8 espeech.py --model <dir> --vocoder <dir> --accents <dir> --voices <dir> --steps 48 --least 0.8
+# lines of JSON, as reader_voice.py says. Every file is read from the folders given, and nothing is fetched.
+#   python -I -B -X utf8 espeech.py --model <dir> --vocoder <dir> --accents <dir> --voices <dir> --steps 48 --least 0.8
 #
-# Asked:    {"voice": "m1", "text": "Стари́нный замок.", "speed": 1, "seed": 7}
-# Answered: {"rate": 24000, "samples": "<float32, little-endian, base64>", "said": "Стар+инный з+амок."}
-#           or {"error": "why"}. Before the first: {"ready": true, "device": "cuda"}, once the models are loaded.
+# Asked: {"voice": "m1", "text": "Стари́нный замок.", "speed": 1, "seed": 7}; it says "Стар+инный з+амок."
 import argparse
 import atexit
-import base64
 import json
 import os
 import shutil
 import sys
 import tempfile
 
-# The answers alone go to the tool: what the libraries print goes with the errors.
-answers = os.fdopen(os.dup(1), "w", encoding="utf-8", newline="\n")
-os.dup2(2, 1)
+# Run with -I, Python does not look beside a program: what the tool's two share is there.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from reader_voice import accents_in, plus, run, serve  # noqa: E402
 
-
-def answer(what: dict) -> None:
-    answers.write(json.dumps(what, ensure_ascii=False) + "\n")
-    answers.flush()
-
-
-ACUTE = chr(0x301)
-VOWELS = "аеёиоуыэюяАЕЁИОУЫЭЮЯ"
 # The model's settings, from its page.
 MODEL = dict(dim=1024, depth=22, heads=16, ff_mult=2, text_dim=512, conv_layers=4)
 CROSS_FADE = 0.15
-
-
-def plus(text: str) -> str:
-    """The tool's stress mark, an acute after the vowel, as ESpeech's and RUAccent's: a + before it."""
-    out: list[str] = []
-    for ch in text:
-        if ch == ACUTE and out and out[-1] in VOWELS:
-            out.insert(len(out) - 1, "+")
-        else:
-            out.append(ch)
-    return "".join(out)
 
 
 def main() -> None:
@@ -74,7 +51,6 @@ def main() -> None:
 
     from f5_tts.infer import utils_infer as f5
     from f5_tts.model import DiT
-    from ruaccent import RUAccent
 
     # f5-tts says a long line in pieces, each on a thread of its own, so which piece draws its noise first differs
     # by run. One thread says them in order, and a line is the same in every run.
@@ -85,8 +61,7 @@ def main() -> None:
 
     model = f5.load_model(DiT, MODEL, os.path.join(args.model, "espeech_tts_rlv2.pt"), vocab_file=os.path.join(args.model, "vocab.txt"))
     vocoder = f5.load_vocoder(is_local=True, local_path=args.vocoder)
-    accents = RUAccent()
-    accents.load(omograph_model_size="turbo3.1", use_dictionary=True, tiny_mode=False, workdir=args.accents)
+    accents = accents_in(args.accents)
     readers = json.load(open(os.path.join(args.voices, "readers.json"), encoding="utf-8"))
     voices: dict[str, tuple[str, str, float]] = {}
 
@@ -111,35 +86,19 @@ def main() -> None:
         own = a_byte * size / speed
         return speed if size < 10 or own >= args.least else speed * own / args.least
 
-    answer({"ready": True, "device": str(f5.device)})
-    for line in sys.stdin:
-        if not line.strip():
-            continue
-        try:
-            asked = json.loads(line)
-            clip, clip_text, a_byte = voice_of(asked["voice"])
-            # A word the writer or the tool has marked is kept; RUAccent marks the rest, and writes a ё where one is read.
-            said = accents.process_all(plus(asked["text"]))
-            torch.manual_seed(int(asked["seed"]))
-            wave, rate, _ = f5.infer_process(
-                clip, clip_text, said, model, vocoder,
-                cross_fade_duration=CROSS_FADE, nfe_step=args.steps, speed=paced(said, float(asked["speed"]), a_byte), show_info=quiet, progress=None,
-            )  # fmt: skip
-            if wave is None or len(wave) == 0:
-                raise ValueError("the model made no sound of it")
-            answer({"rate": rate, "samples": base64.b64encode(wave.astype("<f4").tobytes()).decode("ascii"), "said": said})
-        except Exception as err:  # noqa: BLE001: a line that fails is answered, and the next one is waited for
-            import traceback
+    def say(asked: dict):
+        clip, clip_text, a_byte = voice_of(asked["voice"])
+        # A word the writer or the tool has marked is kept; RUAccent marks the rest, and writes a ё where one is read.
+        said = accents.process_all(plus(asked["text"]))
+        torch.manual_seed(int(asked["seed"]))
+        wave, rate, _ = f5.infer_process(
+            clip, clip_text, said, model, vocoder,
+            cross_fade_duration=CROSS_FADE, nfe_step=args.steps, speed=paced(said, float(asked["speed"]), a_byte), show_info=quiet, progress=None,
+        )  # fmt: skip
+        return wave, rate, said
 
-            traceback.print_exc()
-            answer({"error": f"{type(err).__name__}: {err}"})
+    serve(str(f5.device), say)
 
 
-try:
-    main()
-except Exception as err:  # noqa: BLE001: what stops it before it is ready is answered too
-    import traceback
-
-    traceback.print_exc()
-    answer({"error": f"{type(err).__name__}: {err}"})
-    sys.exit(1)
+if __name__ == "__main__":
+    run(main)

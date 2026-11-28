@@ -17,7 +17,7 @@ import type { Asked, Source, Stress } from "./marks.ts";
 import { pinnedDir, type Pinned } from "./pinned.ts";
 import { vowelsOf } from "./stress.ts";
 
-/** RUAccent's repository on Hugging Face, and the revision its files are fetched at: these, and those ESpeech's Python reads (espeech.ts). */
+/** RUAccent's repository on Hugging Face, and the revision its files are fetched at: these, and those RUAccent's own Python reads, for the readers' voices (readers.ts). */
 export const RUACCENT = "ruaccent/accentuator";
 export const RUACCENT_REVISION = "b78ae5ea1e62beaf138bed1865cd8c3b0b5ca855";
 const LIST = "dictionary/omographs.json.gz";
