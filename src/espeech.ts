@@ -44,7 +44,7 @@ const STEPS = 48;
 /**
  * The seconds a line is given at least. f5-tts gives a line the time of its letters at the clip's pace, so
  * «Какие?» has 0.4 s: of 72 such lines tried, 13 came out silent; with 0.8 s at least, 2, and more of them
- * were heard right (docs/plans/russian-voices.md).
+ * were heard right (docs/plans/done/russian-voices.md).
  */
 const LEAST = 0.8;
 

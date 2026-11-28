@@ -580,7 +580,7 @@ says whose it is (`enginesIn`). Each voice has its language (`toolVoices`):
   to `ru_qwen_f6`; 24 kHz.
 
 The last two speak in a reader's voice, by Python (`src/readers.ts`). How they were picked and heard
-is in `docs/plans/russian-voices.md`.
+is in `docs/plans/done/russian-voices.md`.
 
 - **A voice is a reader's.** Neither model has a voice of its own: it speaks in the voice of a
   recording it is given, a few seconds with their text, and takes the timbre, the pace and the mood
@@ -669,7 +669,7 @@ word in the line, or the tool marks it (`src/marks.ts`).
   a mark in every word was heard much better than with none, and so the tool marks each.
 - **ESpeech's and Qwen's voices get a mark on every word** (see The voices): ESpeech was taught so,
   and with few marks it says other words and other stresses; Qwen was heard as the better so
-  (heard and counted: `docs/plans/russian-voices.md`). A line comes to either as to any Russian
+  (heard and counted: `docs/plans/done/russian-voices.md`). A line comes to either as to any Russian
   voice, with the writer's marks and the tool's. The model's program then gives each word that has
   none its mark by RUAccent's own Python, as ESpeech's demo does: by its dictionary of every word,
   its network for a word the dictionary lacks, and the one that says which words have no stress;

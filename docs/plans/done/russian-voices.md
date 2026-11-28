@@ -3,7 +3,14 @@
 ## Now
 
 - Plan written 2026-11-28, at the user's ask, their yes that day.
-  All three steps are done, the last on 2026-11-29.
+  **All three steps are done**, the last on 2026-11-29, and the plan
+  was closed that day, on the user's word. Open: neither model was
+  tried on the CPU, nor `setup` on a machine without Python 3.12
+  (below).
+- The trial's folder, `out/russian-voices/`, which the notes below
+  name, was deleted that day, on the user's word: 14 GB. Its scripts,
+  and how to make it again, are in `russian-voices-trial/`, beside this
+  plan; none of its recordings, pages or logs is kept.
 - Python: the user's yes that day, twice. First for step 1's trial, in
   a folder git ignores. Then, having heard both ways, for these two
   voices in the tool: each model is run as its authors run it, and the
@@ -38,7 +45,7 @@
     in a voice made from a line Supertonic's `ru_m1` says, and in one
     made from a sentence of LibriVox's «Дворянское гнездо», read by
     "tovarisch" (public domain). The page the user listened by, the
-    scripts and the downloads (14 GB) are in `out/russian-voices/`.
+    scripts and the downloads (14 GB) were in `out/russian-voices/`.
   - Hints, not an ear's: Whisper judged each recording's words, and the
     fine-tune's own stress detector its stresses (wrong on about 2
     words of 100). Lines with other words, of 51, and words stressed
@@ -121,7 +128,7 @@
       WAV, 4 MB the twelve.
     - Both models said four lines of `m4-ru` in each: Whisper heard
       other words in 1 recording of 96, and the detector no stress
-      elsewhere. The page to hear them by is
+      elsewhere. The page to hear them by was
       `out/russian-voices/listen/voices.html`.
     - Step 2 took the clips and their texts into the repo,
       `voices/ru/`.
@@ -207,8 +214,8 @@
     26 s for 220.
   - Not tried: the CPU; `setup` on a machine without Python 3.12; an
     environment made anew from the 158 (it was brought from the 156).
-  - The trial's folder, `out/russian-voices/` (14 GB), is needed no
-    more: it goes at the user's word.
+  - The trial's folder, `out/russian-voices/` (14 GB), was needed no
+    more, and is deleted (above).
 
 
 ## Goal
