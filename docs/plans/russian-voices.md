@@ -3,7 +3,7 @@
 ## Now
 
 - Plan written 2026-11-28, at the user's ask, their yes that day.
-  Steps 1 and 2 are done. Next: step 3.
+  All three steps are done, the last on 2026-11-29.
 - Python: the user's yes that day, twice. First for step 1's trial, in
   a folder git ignores. Then, having heard both ways, for these two
   voices in the tool: each model is run as its authors run it, and the
@@ -164,6 +164,51 @@
     0.1.1 too, so the second model may share the environment. Of the
     trial's folder step 3 still needs `models/qwen-ru`; the rest of
     `out/russian-voices/` may go, at the user's word.
+- Step 3, 2026-11-29, on step 2's answers, and two defaults of
+  Claude's, said in chat that day: the user, asked whether any should
+  change, named none.
+  - As step 2 has it. The voices are `ru_qwen_m1` to `m6` and `f1` to
+    `f6`, of the same readers' clips. The words a line leaves unmarked
+    are marked by RUAccent in Python. The packages are in the same
+    environment, two more of them (`qwen-tts`, `sox`): 158.
+  - The defaults. The model has no speed, so a video whose `speed` is
+    not 1 stops at a line of its voices, saying so. And RUAccent's mark
+    on «-нибудь» and «-либо» is taken off: the model follows it, and a
+    mark of the writer's on the word does not prevent it.
+  - `setup` ran whole: the environment brought to the new lists in
+    place (the two packages installed, nothing fetched again), the
+    model's files checked (4.5 GB, copied from the trial's folder; each
+    has the size and sha256 Hugging Face has at the revision, and the
+    README was fetched), and each model's program started, on the GPU,
+    and ended. Run again, it kept all of it, in 31 s.
+  - The network off, by step 2's stand-in: `voices` wrote a sample of
+    each of the twelve into `out/voice-samples/`, and nothing asked for
+    the network. The user heard the twelve that day: "samples are
+    fine".
+  - `make --fit` of `m4-ru`, Sergey given `ru_qwen_m3` in its `cast:`,
+    the network off the same way: his 22 lines said, 10 s for Python to
+    start. Made again: all 51 lines from the cache, in a second, and no
+    Python started. A hint, not an ear's: Whisper heard 21 of the 22
+    word for word («Какие?» as «Аккия»). Then Vitalik as
+    `ru_espeech_m2` and Sergey as `ru_qwen_m4`: 46 lines said by the two
+    programs in turn, in 223 s. The file is again as the user wrote it.
+    `make cartoons/videos/hello.yaml`: its voices and every stage from
+    the cache.
+  - `npm test` (403, both models' own among them: a line the same from
+    two runs of each) and `npm run typecheck` pass; cartoons' 67 too.
+    ESpeech's program was moved onto what the two share: three of its
+    samples, said anew, are the bytes the user heard.
+  - Measured. Step 2's 72 very short lines: none silent, and Whisper
+    heard the line's words in 64 (ESpeech, with its rule, 61). So the
+    model has no rule for them but step 2's second draw. The GPU's
+    memory: ESpeech's program holds under 1 GB, Qwen's 4 to 5; with both
+    loaded, and 2.5 GB taken by the desktop, each was as fast as alone.
+    A line takes about 1.6 times its own length: 4 s for 35 letters,
+    26 s for 220.
+  - Not tried: the CPU; `setup` on a machine without Python 3.12; an
+    environment made anew from the 158 (it was brought from the 156).
+  - The trial's folder, `out/russian-voices/` (14 GB), is needed no
+    more: it goes at the user's word.
 
 
 ## Goal
