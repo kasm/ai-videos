@@ -1,15 +1,16 @@
 # ai-videos
 
 A local animation server. A project gives it a plugin that draws (or records) its scenes, and
-keeps each video as one YAML file; a local voice (Kokoro, or Supertonic in Ukrainian and Russian)
-says its lines, the plugin's clip is drawn to fit them, and HyperFrames renders the clip with its
-captions to MP4, or the tool writes a web page that plays the same. Everything runs locally on
-Node; there is no Python in this project.
+keeps each video as one YAML file; a local voice (Kokoro, Supertonic in Ukrainian and Russian, or
+ESpeech in Russian) says its lines, the plugin's clip is drawn to fit them, and HyperFrames renders
+the clip with its captions to MP4, or the tool writes a web page that plays the same. Everything
+runs locally on Node, but ESpeech's voices: those are said by a Python program the tool starts
+(see The voices), and a video with none of them needs no Python.
 
 ## Commands
 
 ```
-npm run video -- setup                        once: fetch the voice models, what marks a word's stress, and HyperFrames' Chrome (see Offline)
+npm run video -- setup                        once: fetch the voice models, what marks a word's stress, HyperFrames' Chrome, and what ESpeech's voices run on (see Offline)
 npm run video -- make <dir>/<name>.yaml       a video, from its one file (see Projects, make)
 npm run video -- make <file> --fit            only the plan and the fit, in seconds
 npm run video -- make <file> --profile quiet  the same, a profile's settings over the rest
@@ -45,11 +46,14 @@ the voice models always stay in this tool.
 | Path | What it is |
 | --- | --- |
 | `scenes/clip/scene.html` | The scene template (a HyperFrames sub-composition with `{{placeholders}}`): the plugin's clip, muted, with the captions over it. |
-| `src/` | The pipeline: `video-file` (the file, its settings in layers, and the `script` the pipeline reads) → the plugin in its process (`plugin`, `make`, `host`): its plan → `tts` (with `supertonic`) → `timeline` (and `fit` with `mouth`) → `sound` → the drawing (`moments`, `frames`, `clip`) → `compose` (with `bundle` and `captions`) → `render`; `page`, the web page; `stages` and `lock`, a make's cache and its lock (see The cache); `setup`, what the commands need on the disk; `prompt` and `import`, a story's prompt for a web chat and its reply taken in, and `story`, the two by the clipboard and the episodes made (see prompt, import, story); `serve`, a story's text taken, its prompt given, the chat's answers imported and its episodes made by a page in a browser, the page being `serve.html` (see serve); `loudness`, how loud a voice or a sound is (see How loud); `stress`, a word's stress marked in a line, and `marks` (with `stress-uk` and `marisa`, `stress-ru`, and `pinned`), the tool's own marks (see A word's stress); `read`, `scenario` with `names` and `labels`, `values` with `formula`, `plan` with `times` and `words`, `compile`, `shown` and `guide` (with `guide-uk` and `guide-ru`), a video written as a script: its lines and blocks read and checked, what its values come to, when each begins and ends, compiled, what each frame of it shows, and how it is taught, in each language (see A script, Values, What happens at once), and `check`, the check of a script as `check`, `make` and `import` run it; `random`, what every random test draws from, to say how many different scripts or plans it tried. |
+| `src/` | The pipeline: `video-file` (the file, its settings in layers, and the `script` the pipeline reads) → the plugin in its process (`plugin`, `make`, `host`): its plan → `tts` (with `supertonic`, and `espeech` with `readers` and `python`) → `timeline` (and `fit` with `mouth`) → `sound` → the drawing (`moments`, `frames`, `clip`) → `compose` (with `bundle` and `captions`) → `render`; `page`, the web page; `stages` and `lock`, a make's cache and its lock (see The cache); `setup`, what the commands need on the disk; `prompt` and `import`, a story's prompt for a web chat and its reply taken in, and `story`, the two by the clipboard and the episodes made (see prompt, import, story); `serve`, a story's text taken, its prompt given, the chat's answers imported and its episodes made by a page in a browser, the page being `serve.html` (see serve); `loudness`, how loud a voice or a sound is (see How loud); `stress`, a word's stress marked in a line, and `marks` (with `stress-uk` and `marisa`, `stress-ru`, and `pinned`), the tool's own marks (see A word's stress); `read`, `scenario` with `names` and `labels`, `values` with `formula`, `plan` with `times` and `words`, `compile`, `shown` and `guide` (with `guide-uk` and `guide-ru`), a video written as a script: its lines and blocks read and checked, what its values come to, when each begins and ends, compiled, what each frame of it shows, and how it is taught, in each language (see A script, Values, What happens at once), and `check`, the check of a script as `check`, `make` and `import` run it; `random`, what every random test draws from, to say how many different scripts or plans it tried. |
 | `cartoons/` | A project of the tool's, in this repo: the cartoon plugin (`cartoons/src/plugin.ts`), its library, videos and stories, and its notes, `cartoons/CLAUDE.md`. Its `episode` skill is the repo's, `.claude/skills/episode/`. |
+| `python/` | What Python runs, for ESpeech's voices: `espeech.py`, the program the tool starts, and the lists of the packages it runs on, `requirements.txt` and `build.txt`, which `lock.py` makes (see Offline). |
+| `voices/ru/` | The readers' clips, whose voices ESpeech speaks in, and `readers.json`, each one's text and where it is from (see The voices). |
 | `out/voice-samples/` | What `voices` writes. |
 | `.cache/tts/` | Narration audio, keyed by text, voice and speed. |
 | `.cache/models/` | The voice models, each under its name, fetched by `setup`. |
+| `.cache/python/` | Python's packages for ESpeech's voices: an environment `setup` makes. |
 | `.cache/setup.json` | Where `setup` found HyperFrames' Chrome, and for which HyperFrames. |
 
 `AI_VIDEOS_CACHE` moves the whole `.cache/` elsewhere (the tests give it an empty folder).
@@ -558,7 +562,7 @@ American and British English are both `en`).
 
 ### The voices
 
-The tool speaks in two local engines, behind one `TtsProvider` (`src/tts.ts`), and a voice's name
+The tool speaks in three local engines, behind one `TtsProvider` (`src/tts.ts`), and a voice's name
 says whose it is (`enginesIn`). Each voice has its language (`toolVoices`):
 
 - **Kokoro** (Kokoro-82M, through kokoro-js): 28 voices in American and British English, `am_puck`,
@@ -569,10 +573,44 @@ says whose it is (`enginesIn`). Each voice has its language (`toolVoices`):
   is the same in every run. A line longer than 300 characters is said in parts, split between
   sentences, 0.3 s apart. A letter it lacks stops `make`, naming it and the line; Ukrainian's
   apostrophe (ʼ) and low quote („) are read as `'` and `"`.
+- **ESpeech-TTS-1 RL-V2** (`src/espeech.ts`; an F5-TTS model): twelve voices in Russian,
+  `ru_espeech_m1` to `ru_espeech_m6` and `ru_espeech_f1` to `ru_espeech_f6`; 24 kHz. How it was
+  picked and heard is in `docs/plans/russian-voices.md`.
+  - **A voice is a reader's.** The model has no voice of its own: it speaks in the voice of a
+    recording it is given, a few seconds with their text, and takes the timbre, the pace and the
+    mood from it. The tool's twelve are volunteers of LibriVox, whose recordings are in the public
+    domain: six low voices, `m1` the lowest, and six high, `f1` the lowest. Of each there is one
+    sentence, about seven seconds, in the repo, `voices/ru/<name>.wav`, and `voices/ru/readers.json`
+    has its text, each word with its stress mark, the reader, the book, and the recording on
+    archive.org with the seconds cut from it (`src/readers.ts`). A name is never given to another
+    reader.
+  - **Python says it,** as the model's own demo does: `python/espeech.py`, by f5-tts, in 48 steps,
+    on the GPU when torch finds one. The tool starts it when a line first needs it, once for a
+    command, and asks it line by line, a line of JSON each way (`Worker`, `src/python.ts`); it ends
+    with the command. It reads the folders it is given alone, and is told that the network is off.
+    No other voice needs Python: a video with none of ESpeech's starts none.
+  - **A line is the same in every run** on one machine: its noise is seeded from the line, and a
+    long line, which f5-tts says in pieces (by the clip's pace, from about 300 letters on), has
+    them said in order. A cached line's key names the model, the versions of f5-tts, torch and
+    RUAccent, the steps and the least time, and the readers' clips, so one of those changed says
+    its lines anew.
+  - **Its pace is the reader's,** times the video's `speed`: a line lasts about a third longer than
+    Supertonic's.
+  - **A line of a word or two** is the model's weak spot, and has two rules of the tool's own.
+    f5-tts gives a line the time of its letters at the clip's pace, so «Какие?» has 0.4 s, and of
+    72 such lines tried 13 came out silent. So a line has 0.8 s at least, a shorter one slowed to
+    it (`LEAST`): 2 of the 72 were silent then, and Whisper heard the line's own words in 61 of
+    them, for 48. And a line that comes out silent is said again, by another draw of its noise, up
+    to five (`DRAWS`); one that is silent in all five stops `make`, naming the line. A short line
+    may still be said not quite as written («Почему?» as «почему-то»): said in other words, or by
+    another voice, it is whole.
+  - **A new video is not offered them:** a story's prompt lists the voices that need the tool's
+    Node alone (`offeredVoices`). A writer gives one, in a video file's `cast:` or the library.
 
-`voices` lists them by language and writes a sample of a few of Kokoro's and each of Supertonic's,
+`voices` lists them by language and writes a sample of a few of Kokoro's and each of Supertonic's
+and ESpeech's (ESpeech's on a machine set up for them alone, see Offline; on any other it says so),
 each in its own language, or the text given, said as a video's line is (see A word's stress).
-`src/supertonic.test.ts` shows each rule.
+`src/supertonic.test.ts`, `src/espeech.test.ts` and `src/python.test.ts` show each rule.
 
 ### A word's stress
 
@@ -617,6 +655,16 @@ word in the line, or the tool marks it (`src/marks.ts`).
   with their г, коне́чно with its чн, худо́й as «худай». So in Russian a word is marked where it is
   said wrong, or where its letters do not say its stress, and nowhere else. A Ukrainian video with
   a mark in every word was heard much better than with none, and so the tool marks each.
+- **ESpeech's voices get a mark on every word** (see The voices): the model was taught so, and with
+  few marks it says other words and other stresses (heard and counted:
+  `docs/plans/russian-voices.md`). A line comes to it as to any Russian voice, with the writer's
+  marks and the tool's. Its program then gives each word that has none its mark by RUAccent's own
+  Python, as the model's demo does: by its dictionary of every word, its network for a word the
+  dictionary lacks, and the one that says which words have no stress; and it writes a ё where one
+  is read. A word that is marked in the line is kept as written, so a word it says wrong is the
+  writer's to mark there, as for any voice. These marks are the program's own: the compiled
+  scenario's `text` has the writer's and the tool's. The model's mark is a `+` before the vowel,
+  which the program makes of the tool's.
 - **Nothing shows it:** the captions, the video's and the page's, are the text without its marks
   (`captionsOf`), split and timed by what they show. `ai-videos/plugin` exports `unstressed`, a
   text as it is shown, for a plugin's tests.
@@ -840,7 +888,8 @@ another language is refused. In order:
    For any other, its `guide`, then its commands, each with its description and its example as
    written.
 3. `library.yaml` as written, when the project has one.
-4. The voices of the episodes' language, grouped by gender (and in English, American or British):
+4. The voices of the episodes' language, but ESpeech's (see The voices), grouped by gender (and in
+   English, American or British):
    in each, those nobody has, then those the narrator (the project's `voice`) or a character of the
    library has, each with who; Kokoro's best first (its grades). A new character gets one nobody has
    that suits it, and when none is free, one of a character who is in none of its episodes.
@@ -1024,16 +1073,33 @@ Only `setup` uses the network. It fetches once what no other command may fetch:
   model as ONNX (`TigreGotico/stressonnx-models`, 10 MB), and RUAccent's list of homographs and
   the model that reads them (`ruaccent/accentuator`, 365 MB), each with its licence;
 - HyperFrames' Chrome (chrome-headless-shell), which HyperFrames keeps in its own cache
-  (`~/.cache/hyperframes/`); `setup` records where, and for which HyperFrames, in `.cache/setup.json`.
+  (`~/.cache/hyperframes/`); `setup` records where, and for which HyperFrames, in `.cache/setup.json`;
+- what ESpeech's voices run on (see The voices), on a machine with the Python its packages are
+  pinned for, 3.12 on Windows, 64-bit (the `py` launcher's, or the PATH's). On any other machine
+  `setup` says that they are left out, and why, and is done all the same: nothing else needs them.
+  - Python's packages, into `.cache/python/` (`src/python.ts`): an environment of the tool's own,
+    which that Python makes, and into it the 156 packages `python/requirements.txt` lists, each at
+    one version, each file checked against its sha256 by pip: f5-tts, RUAccent, and torch for CUDA
+    12.6 among them, about 3.2 GB to fetch and 5.6 GB on the disk. Three are published as sources
+    alone, and are built there by the setuptools and wheel that `python/build.txt` lists, installed
+    first. Nothing that the machine's own Python has installed is seen from it, and pip keeps no
+    copy elsewhere. `python/lock.py` makes both lists, when a version changes; an environment is
+    good for the lists it was installed from, and with another list `setup` makes it anew.
+  - its files, about 2.9 GB, beside the voice models and pinned and checked as Supertonic is
+    (`ESPEECH_FILES`, `src/espeech.ts`): the model (`ESpeech/ESpeech-TTS-1_RL-V2`, 2.7 GB; its page
+    says Apache-2.0), its vocoder (`charactr/vocos-mel-24khz`, 54 MB, MIT), and the rest of
+    RUAccent's files, which mark every word (160 MB), in the folder of those the tool reads itself.
+    Then its program is started, as a command starts it, and says where it runs.
 
 The rest comes with `npm ci`: the voices (in kokoro-js), GSAP and the captions' font, which each
 build carries in `assets/vendor/` (`src/bundle.ts`), so a build names no URL, and esbuild, which
 bundles a web page's drawing (see The web page). Running `setup` again keeps what is there and only
 checks it.
 
-Every other command first checks that what it needs is on the disk (`src/setup.ts`): both voice
-models' files and what marks a word's stress, and for anything HyperFrames draws or checks, its
-Chrome. A piece missing stops the
+Every other command first checks that what it needs is on the disk (`src/setup.ts`): Kokoro's and
+Supertonic's files and what marks a word's stress; for anything HyperFrames draws or checks, its
+Chrome; and for a video one of whose voices is ESpeech's (the narrator's, or any of its cast's, in
+its language), ESpeech's files and Python's packages. A piece missing stops the
 command before it writes anything, naming the piece and where it should be, with "run setup":
 nothing is fetched. HyperFrames gets its Chrome by path (`HYPERFRAMES_BROWSER_PATH`), so it never
 downloads one, and runs with its update check off. `src/setup.test.ts` and `src/bundle.test.ts`
@@ -1224,3 +1290,14 @@ above the frame's edge; in portrait, 40 px, each with room for two rows, in the 
 - HyperFrames counts a length's frames upwards, so a video whose length in milliseconds is rounded
   up renders a frame more than its request (`hello`: 165 for 164), held. A script's times are given a
   hair early (`frameTime`, `src/compose.ts`), and render the frames compiled.
+- ESpeech's program (`python/espeech.py`) runs f5-tts as it is, but for three things. It reads a
+  sound file by soundfile in place of `torchaudio.load`, which needs FFmpeg's shared libraries on
+  the machine. It gives f5-tts one thread for a long line's pieces, in place of one each: with
+  several, which piece draws its noise first differs by run. And it slows a line that f5-tts would
+  give less than 0.8 s (see The voices). The model's demo marks a line by RUAccent only when it
+  has no mark at all; the program always does, and RUAccent keeps the words that have one.
+- What ESpeech's program and its libraries print is kept from the log, and shown when the program
+  stops: the last 30 lines, with why.
+- An ESpeech line is the same in every run on one machine. Another GPU, or the CPU, may say it a
+  little otherwise; the voice cache keeps a line as it was first said. It was tried on one GPU (an
+  RTX 3050, 8 GB: about 5 s a line), and not on the CPU.

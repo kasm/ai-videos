@@ -1,9 +1,11 @@
-// Narration: text in, cached wav out. Two engines, behind TtsProvider: Kokoro for English, and
-// Supertonic (supertonic.ts) for Ukrainian and Russian; a voice's name says whose it is.
+// Narration: text in, cached wav out. Three engines, behind TtsProvider: Kokoro for English,
+// Supertonic (supertonic.ts) for Ukrainian and Russian, and ESpeech (espeech.ts), which speaks Russian in
+// a reader's voice, by Python; a voice's name says whose it is.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { EspeechProvider, ESPEECH_VOICES, isEspeechVoice } from "./espeech.ts";
 import type { Language } from "./script.ts";
 import { isSupertonicVoice, SupertonicProvider, SUPERTONIC_VOICES } from "./supertonic.ts";
 
@@ -129,19 +131,30 @@ export async function kokoroVoices(): Promise<Voice[]> {
 /** The language a voice speaks, as a video names it: Kokoro's American and British English are English. */
 export const spokenIn = (voice: Voice): Language => voice.language.split("-")[0] as Language;
 
-/** Every voice the tool speaks in, with its language, read without a model: Kokoro's English, then Supertonic's Ukrainian and Russian. */
+/** Every voice the tool speaks in, with its language, read without a model: Kokoro's English, Supertonic's Ukrainian and Russian, then ESpeech's Russian. */
 export async function toolVoices(): Promise<Voice[]> {
-  return [...(await kokoroVoices()), ...SUPERTONIC_VOICES];
+  return [...(await kokoroVoices()), ...SUPERTONIC_VOICES, ...ESPEECH_VOICES];
 }
+
+/**
+ * The voices a new video is offered (a story's prompt): those that need the tool's Node alone. ESpeech's
+ * need Python and its packages, and are a writer's own pick, in a video file or the library.
+ */
+export const offeredVoices = async (): Promise<Voice[]> => (await toolVoices()).filter((voice) => !isEspeechVoice(voice.name));
 
 /** The engine that speaks a voice. */
 export type Engines = (voice: string) => TtsProvider;
 
-/** The tool's engines, their models in `modelDir`, each loaded when it first speaks: Supertonic its voices, Kokoro the rest, which refuses one it lacks. */
-export function enginesIn(modelDir: string): Engines {
+/**
+ * The tool's engines, their models in `modelDir` and Python's packages in `pythonDir`, each loaded when it
+ * first speaks: Supertonic and ESpeech their voices, Kokoro the rest, which refuses one it lacks. `log` is
+ * told of the one wait that is long: ESpeech's program starting.
+ */
+export function enginesIn(modelDir: string, pythonDir: string, log?: (msg: string) => void): Engines {
   const kokoro = new KokoroProvider(modelDir);
   const supertonic = new SupertonicProvider(modelDir);
-  return (voice) => (isSupertonicVoice(voice) ? supertonic : kokoro);
+  const espeech = new EspeechProvider(modelDir, pythonDir, log);
+  return (voice) => (isSupertonicVoice(voice) ? supertonic : isEspeechVoice(voice) ? espeech : kokoro);
 }
 
 const TRIM_VERSION = 1;
