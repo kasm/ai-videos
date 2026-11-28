@@ -15,7 +15,7 @@ import { PROMPT_UK } from "./guide-uk.ts";
 import type { Described } from "./host.ts";
 import { pluginOf, startPlugin } from "./make.ts";
 import { LANGUAGES, slug, voiceIn, type Language } from "./script.ts";
-import { spokenIn, toolVoices, type Voice } from "./tts.ts";
+import { offeredVoices, spokenIn, type Voice } from "./tts.ts";
 import { readProject } from "./video-file.ts";
 
 /** What the prompt says in one language, beside the guide (guide.ts, GuideWords). */
@@ -122,8 +122,8 @@ function voiceList(voices: Voice[], owners: Map<string, string[]>, words: Prompt
   });
 }
 
-/** The voices a prompt offers: the tool's, of the episodes' language. */
-export const promptVoices = async (language: Language): Promise<Voice[]> => (await toolVoices()).filter((voice) => spokenIn(voice) === language);
+/** The voices a prompt offers: those the tool offers a new video, of the episodes' language. */
+export const promptVoices = async (language: Language): Promise<Voice[]> => (await offeredVoices()).filter((voice) => spokenIn(voice) === language);
 
 /**
  * The prompt for one story, in Markdown, in the episodes' language: the tool's part, the plugin's,

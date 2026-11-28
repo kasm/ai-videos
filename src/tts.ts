@@ -1,9 +1,14 @@
-// Narration: text in, cached wav out. Two engines, behind TtsProvider: Kokoro for English, and
-// Supertonic (supertonic.ts) for Ukrainian and Russian; a voice's name says whose it is.
+// Narration: text in, cached wav out. Four engines, behind TtsProvider: Kokoro for English,
+// Supertonic (supertonic.ts) for Ukrainian and Russian, and ESpeech (espeech.ts) and the Qwen3-TTS stress
+// fine-tune (qwen.ts), which speak Russian in a reader's voice, by Python (readers.ts); a voice's name says
+// whose it is.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { ESPEECH_MODEL } from "./espeech.ts";
+import { QWEN_MODEL } from "./qwen.ts";
+import { ReaderProvider, readerOf, readerVoices, type ReaderModel } from "./readers.ts";
 import type { Language } from "./script.ts";
 import { isSupertonicVoice, SupertonicProvider, SUPERTONIC_VOICES } from "./supertonic.ts";
 
@@ -103,7 +108,7 @@ export class KokoroProvider implements TtsProvider {
 
 /**
  * One of the voices the tool speaks in: its name, its language (Kokoro's `en-us` or `en-gb`,
- * Supertonic's `uk` or `ru`), and Kokoro's grade of one of its own (A best).
+ * Supertonic's `uk` or `ru`, a reader's `ru`), and Kokoro's grade of one of its own (A best).
  */
 export interface Voice {
   name: string;
@@ -129,19 +134,36 @@ export async function kokoroVoices(): Promise<Voice[]> {
 /** The language a voice speaks, as a video names it: Kokoro's American and British English are English. */
 export const spokenIn = (voice: Voice): Language => voice.language.split("-")[0] as Language;
 
-/** Every voice the tool speaks in, with its language, read without a model: Kokoro's English, then Supertonic's Ukrainian and Russian. */
+/** The models that speak in a reader's voice, each by its own program of Python: their voices are Russian. */
+export const READER_MODELS: ReaderModel[] = [ESPEECH_MODEL, QWEN_MODEL];
+
+/** The one of them a voice is of, or none: a voice of Kokoro's or Supertonic's, or no voice. */
+export const readerModelOf = (voice: string): ReaderModel | undefined => READER_MODELS.find((model) => readerOf(model, voice) !== undefined);
+
+/** Every voice the tool speaks in, with its language, read without a model: Kokoro's English, Supertonic's Ukrainian and Russian, then the readers' Russian, ESpeech's and Qwen's. */
 export async function toolVoices(): Promise<Voice[]> {
-  return [...(await kokoroVoices()), ...SUPERTONIC_VOICES];
+  return [...(await kokoroVoices()), ...SUPERTONIC_VOICES, ...READER_MODELS.flatMap(readerVoices)];
 }
+
+/**
+ * The voices a new video is offered (a story's prompt): those that need the tool's Node alone. A reader's
+ * need Python and its packages, and are a writer's own pick, in a video file or the library.
+ */
+export const offeredVoices = async (): Promise<Voice[]> => (await toolVoices()).filter((voice) => !readerModelOf(voice.name));
 
 /** The engine that speaks a voice. */
 export type Engines = (voice: string) => TtsProvider;
 
-/** The tool's engines, their models in `modelDir`, each loaded when it first speaks: Supertonic its voices, Kokoro the rest, which refuses one it lacks. */
-export function enginesIn(modelDir: string): Engines {
+/**
+ * The tool's engines, their models in `modelDir` and Python's packages in `pythonDir`, each loaded when it
+ * first speaks: Supertonic its voices, a model of the readers' its own, Kokoro the rest, which refuses one it
+ * lacks. `log` is told of the one wait that is long: a reader's model starting its program.
+ */
+export function enginesIn(modelDir: string, pythonDir: string, log?: (msg: string) => void): Engines {
   const kokoro = new KokoroProvider(modelDir);
   const supertonic = new SupertonicProvider(modelDir);
-  return (voice) => (isSupertonicVoice(voice) ? supertonic : kokoro);
+  const readers = new Map(READER_MODELS.map((model) => [model, new ReaderProvider(model, modelDir, pythonDir, log)]));
+  return (voice) => (isSupertonicVoice(voice) ? supertonic : (readers.get(readerModelOf(voice)!) ?? kokoro));
 }
 
 const TRIM_VERSION = 1;

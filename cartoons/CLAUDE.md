@@ -220,6 +220,13 @@ characters:
   Ukrainian and Russian): `npm run -s video -- voices` writes samples of
   several into the tool's `out/voice-samples/` and lists every name, by
   language. `make` prints the speaker and voice of each character's line.
+- In Russian the tool has twelve readers' voices more, each as two
+  models say it: ESpeech's (`ru_espeech_m1` to `m6`, `ru_espeech_f1` to
+  `f6`) and Qwen's (`ru_qwen_m1` to `m6`, `ru_qwen_f1` to `f6`), said by
+  Python on a machine set up for them (the tool's `AGENTS.md`, "The
+  voices"). Qwen's follow a stress mark, and have no speed. A new
+  character is given none of them, and a story's prompt does not list
+  them: the user gives one, in the library or a cartoon's `cast:`.
 - `videos/meet.yaml` has two characters and the narrator, three voices.
 
 The picture depends only on the compiled scenario and the library, so two

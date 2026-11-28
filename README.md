@@ -37,6 +37,10 @@ music under it all ([all-at-once.yaml](cartoons/videos/all-at-once.yaml)).
 - [ffmpeg](https://ffmpeg.org) on the PATH, with ffprobe, which comes with it.
 - About 2.3 GB of disk, for the packages, the voice models, what marks a word's stress in
   Ukrainian and Russian, and a headless Chrome.
+- Only for the Russian voices that speak in a reader's voice (twelve readers, as ESpeech and as
+  Qwen says them): Windows, [Python](https://www.python.org) 3.12, an NVIDIA graphics card (one
+  of 8 GB was tried), and 13 GB more of disk. Nothing else needs Python, and `setup` leaves these
+  voices out on a machine without it.
 
 The tool is developed on Windows, and one command, `story`, works only there.
 
@@ -98,7 +102,11 @@ Each is typed after `npm run -s video --`. Paths are relative to the folder you 
 1. **The plan:** the file is checked, a script by the tool and the plugin, any other file by the
    plugin, which lists its moments and lines.
 2. **The voices and the timing:** each line is spoken
-   ([Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), in English)
+   ([Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) in English,
+   [Supertonic](https://huggingface.co/Supertone/supertonic-3) in Ukrainian and Russian, or
+   [ESpeech](https://huggingface.co/ESpeech/ESpeech-TTS-1_RL-V2) or a
+   [Qwen3-TTS fine-tune](https://huggingface.co/siriusfreak/qwen3-tts-12hz-1.7b-ru-stress-cf) in
+   Russian)
    and measured. A script's lines are then given their frames, what goes on at once laid by the
    tool's rules; a plugin's moments are stretched or shortened to match.
 3. **The sound:** the lines are mixed into one track at the video's loudness.

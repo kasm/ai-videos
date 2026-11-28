@@ -17,15 +17,17 @@ import type { Asked, Source, Stress } from "./marks.ts";
 import { pinnedDir, type Pinned } from "./pinned.ts";
 import { vowelsOf } from "./stress.ts";
 
-const REVISION = "b78ae5ea1e62beaf138bed1865cd8c3b0b5ca855";
+/** RUAccent's repository on Hugging Face, and the revision its files are fetched at: these, and those RUAccent's own Python reads, for the readers' voices (readers.ts). */
+export const RUACCENT = "ruaccent/accentuator";
+export const RUACCENT_REVISION = "b78ae5ea1e62beaf138bed1865cd8c3b0b5ca855";
 const LIST = "dictionary/omographs.json.gz";
 const NETWORK = "nn/nn_omograph/turbo3.1";
 
 /** RUAccent's files, on Hugging Face, at the revision fetched. Its README says its licence. */
 export const RU_HOMOGRAPHS: Pinned = {
   what: "the Russian homographs and their model",
-  name: "ruaccent/accentuator",
-  url: (file) => `https://huggingface.co/ruaccent/accentuator/resolve/${REVISION}/${file}`,
+  name: RUACCENT,
+  url: (file) => `https://huggingface.co/${RUACCENT}/resolve/${RUACCENT_REVISION}/${file}`,
   files: {
     [LIST]: { size: 219047, sha256: "04a9e81c68d65f65ba493fe0110f99e79087548c2beeec3032e2b66e28706f36" },
     [`${NETWORK}/model.onnx`]: { size: 359306923, sha256: "2cb6a174c4cdb45bd3132b4f7c8a3779fc4b6869863180ed7d0e421bcd453dbd" },

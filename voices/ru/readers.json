@@ -1,0 +1,122 @@
+{
+  "m1": {
+    "reader": "Alexander Myltsev",
+    "book": "Толстой, «Детство», глава XXI",
+    "source": "https://archive.org/details/childhood_2312_librivox",
+    "file": "detstvo_21_tolstoy_128kb.mp3",
+    "from": 89.63,
+    "to": 96.29,
+    "pitch": 92,
+    "text": "Вот е́сли бы зде́сь была́ Ната́лья Са́вишна, у неё ве́рно бы нашли́сь и перча́тки."
+  },
+  "m2": {
+    "reader": "tovarisch",
+    "book": "Тургенев, «Дворянское гнездо», глава 1",
+    "source": "https://archive.org/details/dvoryanskoegnezdo_1906_librivox",
+    "file": "dvoryanskoegnezdo_01_turgenev_128kb.mp3",
+    "from": 83.45,
+    "to": 91.05,
+    "pitch": 104,
+    "text": "Ма́рья Дми́триевна вы́шла за него́ по любви́: он бы́л недурён собо́ю, умён и, когда́ хоте́л, о́чень любе́зен."
+  },
+  "m3": {
+    "reader": "Kazbek",
+    "book": "«Вехи», предисловие",
+    "source": "https://archive.org/details/vekhi_2011_librivox",
+    "file": "vekhi_01_various_128kb.mp3",
+    "from": 89.87,
+    "to": 95.83,
+    "pitch": 109,
+    "text": "Таки́м о́бразом, по существу́, пораже́ние интеллиге́нции не́ обнару́жило ничего́ но́вого."
+  },
+  "m4": {
+    "reader": "Vladimir Anyanov",
+    "book": "Толстой, «Учение Христа, изложенное для детей»",
+    "source": "https://archive.org/details/teachingsofchrist_1204_librivox",
+    "file": "teachingsofchrist_1_tolstoy.mp3",
+    "from": 134.14,
+    "to": 141.22,
+    "pitch": 115,
+    "text": "От э́того они́ вражду́ют дру́г с дру́гом, от э́того му́чаются душо́ю, от э́того боя́тся сме́рти."
+  },
+  "m5": {
+    "reader": "Vladimir Vakhter",
+    "book": "Афанасьев, «Народные русские сказки», «Разбойники»",
+    "source": "https://archive.org/details/russianfairytales1_2007_librivox",
+    "file": "russianfairytales1_14_afanasyev_128kb.mp3",
+    "from": 64.41,
+    "to": 71.46,
+    "pitch": 121,
+    "text": "Одна́ деви́ца урони́ла невзнача́й веретено́. Оно́ покати́лось и упа́ло в тре́щину, пря́мо в по́греб."
+  },
+  "m6": {
+    "reader": "Alex Strekalov",
+    "book": "Афанасьев, «Народные русские сказки», «Василий Буславич»",
+    "source": "https://archive.org/details/russianfairytales1_2007_librivox",
+    "file": "russianfairytales1_17_afanasyev_128kb.mp3",
+    "from": 127.09,
+    "to": 134.37,
+    "pitch": 163,
+    "text": "Во́т наро́д собра́лся с ни́м воева́ть, а он в тёмной темни́це спи́т да спи́т, ничего́ не зна́ет."
+  },
+  "f1": {
+    "reader": "Anna Sosnovskaya",
+    "book": "Толстой, «Детство», глава XXIII",
+    "source": "https://archive.org/details/childhood_2312_librivox",
+    "file": "detstvo_23_tolstoy_128kb.mp3",
+    "from": 140.32,
+    "to": 148.09,
+    "pitch": 185,
+    "text": "Вы́питое вино́, прису́тствие и весёлость Со́нечки заста́вили меня́ соверше́нно забы́ть несча́стное приключе́ние мазу́рки."
+  },
+  "f2": {
+    "reader": "Евгения Сивохина",
+    "book": "Гофман, «Щелкунчик и мышиный царь», «Щелкунчик»",
+    "source": "https://archive.org/details/selkuncikimysinyjcar_2210_librivox",
+    "file": "selkuncikimysinyjcar_03_gofman_128kb.mp3",
+    "from": 110.4,
+    "to": 118.31,
+    "pitch": 203,
+    "text": "Чем бо́льше рассма́тривала Ма́ша ма́ленького челове́чка, тем бо́льше нра́вилось ей его́ до́брое и ла́сковое лицо́."
+  },
+  "f3": {
+    "reader": "Лена Сухая",
+    "book": "Афанасьев, «Народные русские сказки», «Лиса»",
+    "source": "https://archive.org/details/russianfairytales1_2007_librivox",
+    "file": "russianfairytales1_01_afanasyev_128kb.mp3",
+    "from": 84.49,
+    "to": 91.2,
+    "pitch": 215,
+    "text": "Подошла́ ба́ба к во́зу: ни воротника́, ни ры́бы, и начала́ руга́ть му́жа."
+  },
+  "f4": {
+    "reader": "T.Honcharyk",
+    "book": "Гофман, «Щелкунчик и мышиный царь», «Рождественский вечер»",
+    "source": "https://archive.org/details/selkuncikimysinyjcar_2210_librivox",
+    "file": "selkuncikimysinyjcar_01_gofman_128kb.mp3",
+    "from": 136.81,
+    "to": 143.52,
+    "pitch": 237,
+    "text": "Де́ти люби́ли крёстного та́кже и за то́, что он всегда́ приноси́л им в карма́не каку́ю-нибудь хоро́шенькую вещи́цу."
+  },
+  "f5": {
+    "reader": "Galina Seregina",
+    "book": "Афанасьев, «Народные русские сказки», «Сказка о правде и кривде»",
+    "source": "https://archive.org/details/russianfairytales1_2007_librivox",
+    "file": "russianfairytales1_16_afanasyev_128kb.mp3",
+    "from": 84.65,
+    "to": 91.84,
+    "pitch": 266,
+    "text": "Пошли́ на доро́гу и реши́ли спроси́ть до трёх ра́з, кто и́м навстре́чу попадёт и что́ на э́то ска́жет."
+  },
+  "f6": {
+    "reader": "Anastasiia Solokha",
+    "book": "«Японские народные сказки», «Краб и обезьяна»",
+    "source": "https://archive.org/details/yaponskienarodnyeskazki_1607_librivox",
+    "file": "yaponskienarodnyeskazki_01_fyodorov-davydov_128kb.mp3",
+    "from": 128.68,
+    "to": 135.72,
+    "pitch": 285,
+    "text": "Краб позво́лил, но то́лько под усло́вием, что́ обезья́на да́ст ему́ полови́ну того́, что она́ нарвёт на де́реве."
+  }
+}

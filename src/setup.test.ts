@@ -7,7 +7,9 @@ import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { run } from "./render.ts";
+import { ESPEECH, ESPEECH_MODEL } from "./espeech.ts";
 import { STRESS_FILES } from "./marks.ts";
+import { QWEN, QWEN_MODEL } from "./qwen.ts";
 import { cachePaths, marksReady, missing, ready } from "./setup.ts";
 import { SUPERTONIC, SUPERTONIC_FILES } from "./supertonic.ts";
 import { KokoroProvider, MODEL, MODEL_FILES } from "./tts.ts";
@@ -23,12 +25,12 @@ const HYPERFRAMES = JSON.parse(await readFile(path.join(ROOT, "node_modules", "h
 const cli = (cache: string, args: string[]) =>
   run(process.execPath, [path.join(ROOT, "src", "cli.ts"), ...args], { cwd: ROOT, env: { ...process.env, AI_VIDEOS_CACHE: cache } });
 
-/** A project with a plugin and one video file, videos/sq.yaml: make would start the plugin. */
-async function project(name: string) {
+/** A project with a plugin and one video file, videos/sq.yaml: make would start the plugin. Its `settings` are its videos'. */
+async function project(name: string, settings: Record<string, unknown> = {}) {
   const dir = path.join(scratch, name);
   await mkdir(path.join(dir, "videos"), { recursive: true });
   await mkdir(path.join(dir, "src"));
-  await writeFile(path.join(dir, "package.json"), JSON.stringify({ "ai-videos": { plugin: "./src/plugin.mjs" } }));
+  await writeFile(path.join(dir, "package.json"), JSON.stringify({ "ai-videos": { plugin: "./src/plugin.mjs", ...settings } }));
   await writeFile(path.join(dir, "src", "plugin.mjs"), "throw new Error('started');\n");
   await writeFile(path.join(dir, "videos", "sq.yaml"), "use: square\n");
   return dir;
@@ -46,6 +48,8 @@ test("make on empty caches names the voice models and Chrome, and starts nothing
   for (const pinned of STRESS_FILES) assert.ok(stderr.includes(`${pinned.what} (${pinned.name}): none of its ${Object.keys(pinned.files).length} files in ${modelDir(cache, pinned.name)}`), stderr);
   assert.ok(stderr.includes(`HyperFrames' Chrome: none found by setup (no ${cachePaths(cache).record})`), stderr);
   assert.ok(stderr.includes(`Run "npm run video -- setup" once, with the network on`), stderr);
+  // None of its voices is a reader's: it needs none of what their models run on, and no Python.
+  assert.ok(!/ESpeech|qwen|RUAccent|Python/.test(stderr), stderr);
   // Nothing begun: no step logged, the cache as empty as it was, the project as it was (no .cache/ or out/).
   assert.equal(stdout, "");
   assert.deepEqual(await readdir(cache), []);
@@ -59,6 +63,37 @@ test("make --fit only speaks: it names the voice models, not Chrome", async () =
   assert.ok(stderr.includes(`the voice model (${MODEL})`), stderr);
   assert.ok(stderr.includes(`the voice model (${SUPERTONIC})`), stderr);
   assert.ok(!stderr.includes("Chrome"), stderr);
+});
+
+test("a video one of whose voices is a reader's names its model's files and Python's packages too", async () => {
+  const dir = await project("readers", { language: "ru", voice: { en: "am_puck", ru: "ru_espeech_m2" } });
+  const cache = path.join(scratch, "readers-cache");
+  const named = (pinned: (typeof QWEN_MODEL.files)[number]) => `${pinned.what} (${pinned.name}): none of its ${Object.keys(pinned.files).length} files in ${modelDir(cache, pinned.name)}`;
+  const packages = `Python's packages for the Russian voices that are a reader's: none in ${cachePaths(cache).python}`;
+  const count = (text: string, part: string) => text.split(part).length - 1;
+  const { code, stdout, stderr } = await cli(cache, ["make", path.join(dir, "videos", "sq.yaml"), "--fit"]);
+  assert.equal(code, 1, stderr);
+  assert.ok(stderr.includes(`the voice model (${SUPERTONIC})`), stderr);
+  for (const pinned of ESPEECH_MODEL.files) assert.ok(stderr.includes(named(pinned)), stderr);
+  assert.ok(stderr.includes(packages) && !stderr.includes(QWEN), stderr);
+  assert.equal(stdout, "");
+  // The narrator's voice Qwen's, in the file: that model's files, and none of ESpeech's own.
+  await writeFile(path.join(dir, "videos", "qwen.yaml"), "use: square\nvoice: ru_qwen_f1\n");
+  const qwen = await cli(cache, ["make", path.join(dir, "videos", "qwen.yaml"), "--fit"]);
+  assert.equal(qwen.code, 1, qwen.stderr);
+  for (const pinned of QWEN_MODEL.files) assert.ok(qwen.stderr.includes(named(pinned)), qwen.stderr);
+  assert.ok(qwen.stderr.includes(packages) && !qwen.stderr.includes(ESPEECH), qwen.stderr);
+  // A voice of each: both models' files, and what the two share named once.
+  await writeFile(path.join(dir, "videos", "both.yaml"), "use: square\ncast: { someone: ru_qwen_m3 }\n");
+  const both = await cli(cache, ["make", path.join(dir, "videos", "both.yaml"), "--fit"]);
+  assert.equal(both.code, 1, both.stderr);
+  for (const pinned of [...ESPEECH_MODEL.files, ...QWEN_MODEL.files]) assert.equal(count(both.stderr, named(pinned)), 1, both.stderr);
+  assert.equal(count(both.stderr, packages), 1, both.stderr);
+  // The same project's video in English is said by Kokoro, and needs none of it.
+  await writeFile(path.join(dir, "videos", "en.yaml"), "use: square\nlanguage: en\n");
+  const english = await cli(cache, ["make", path.join(dir, "videos", "en.yaml"), "--fit"]);
+  assert.equal(english.code, 1, english.stderr);
+  assert.ok(english.stderr.includes(`the voice model (${MODEL})`) && !/ESpeech|qwen|RUAccent|Python/.test(english.stderr), english.stderr);
 });
 
 test("the voice with its model missing says so, rather than fetch it", async () => {
@@ -112,6 +147,21 @@ test("each piece is named on its own, and nothing once all are there", async () 
   assert.deepEqual(missing(ROOT, cache, ["voice"]), []);
   assert.ok(marksReady(cache));
   assert.deepEqual(ready(ROOT, cache, ["voice"]), {});
+
+  // A model of the readers' voices is a need of its own. ESpeech's pieces: its model, its vocoder, the rest of
+  // RUAccent's files, which are in the folder of those the tool reads itself, and Python's packages. Qwen's: its
+  // model, and the same of RUAccent's and Python's, which are named once for the two.
+  const packages = "Python's packages for the Russian voices that are a reader's";
+  const accents = "RUAccent's dictionary and its other models (ruaccent/accentuator)";
+  const names = (needs: Parameters<typeof missing>[2]) => missing(ROOT, cache, needs).map((line) => line.split(":")[0]);
+  assert.deepEqual(names(["espeech"]), [`the voice model (${ESPEECH})`, "the vocoder of ESpeech's voices (charactr/vocos-mel-24khz)", accents, packages]);
+  assert.deepEqual(names(["qwen"]), [`the voice model (${QWEN})`, accents, packages]);
+  assert.deepEqual(names(["espeech", "qwen"]), [`the voice model (${ESPEECH})`, "the vocoder of ESpeech's voices (charactr/vocos-mel-24khz)", accents, `the voice model (${QWEN})`, packages]);
+  for (const pinned of ESPEECH_MODEL.files) await files(modelDir(cache, pinned.name), Object.keys(pinned.files));
+  assert.deepEqual(missing(ROOT, cache, ["voice", "espeech"]), [`${packages}: none in ${cachePaths(cache).python}`]);
+  assert.deepEqual(names(["qwen"]), [`the voice model (${QWEN})`, packages]);
+  for (const pinned of QWEN_MODEL.files) await files(modelDir(cache, pinned.name), Object.keys(pinned.files));
+  assert.deepEqual(missing(ROOT, cache, ["voice", "espeech", "qwen"]), [`${packages}: none in ${cachePaths(cache).python}`]);
 
   const record = cachePaths(cache).record;
   const browser = path.join(scratch, "chrome-headless-shell.exe");

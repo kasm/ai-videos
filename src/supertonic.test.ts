@@ -18,14 +18,15 @@ test("its ten voices are named in each of its two languages, and join Kokoro's i
   assert.ok(isSupertonicVoice("uk_m3") && isSupertonicVoice("ru_f5"));
   for (const not of ["uk_f6", "en_f1", "uk-f1", "UK_F1", "am_puck", "F1"]) assert.ok(!isSupertonicVoice(not), not);
 
+  // With the readers' twelve, as ESpeech and as Qwen says them (readers.test.ts).
   const voices = await toolVoices();
-  assert.equal(voices.length, 48);
+  assert.equal(voices.length, 72);
   assert.deepEqual(new Set(voices.map((v) => v.language)), new Set(["en-us", "en-gb", "uk", "ru"]));
-  assert.equal(new Set(voices.map((v) => v.name)).size, 48);
+  assert.equal(new Set(voices.map((v) => v.name)).size, 72);
 });
 
 test("a voice's name picks its engine", () => {
-  const engines = enginesIn(scratch);
+  const engines = enginesIn(scratch, path.join(scratch, "python"));
   assert.ok(engines("uk_f1") instanceof SupertonicProvider);
   assert.equal(engines("ru_m2"), engines("uk_f1"));
   assert.ok(engines("am_puck") instanceof KokoroProvider);

@@ -19,23 +19,23 @@ import { compiledPage, writePage, pageVideo, type PagePicture, type PageVideo } 
 import { LOOP } from "./read.ts";
 import { hyperframes, muxSound, renderProject } from "./render.ts";
 import { NARRATOR, issuesText, linesIn, type Default } from "./scenario.ts";
-import { FORMATS, LANGUAGES, voiceOf, type EventLimitsScript, type FormatName, type Language, type LoadedVideo } from "./script.ts";
+import { FORMATS, LANGUAGES, voiceIn, voiceOf, type EventLimitsScript, type FormatName, type Language, type LoadedVideo } from "./script.ts";
 import { PORT, makeBy, serve } from "./serve.ts";
-import { cachePaths, cacheRoot, marksReady, ready, setup } from "./setup.ts";
+import { cachePaths, cacheRoot, marksReady, missing, ready, setup } from "./setup.ts";
 import { pictureOf } from "./shown.ts";
 import { compiledSounds, compiledVoices, mixKey, writeMix, writeSound } from "./sound.ts";
 import { PLAYING, codeKey, folderKey, inputsKey, keyOf, stagesIn, type Stages } from "./stages.ts";
 import { runStory, windowsIO } from "./story.ts";
 import { STRESS } from "./stress.ts";
 import { buildTimeline, narrate } from "./timeline.ts";
-import { enginesIn, readWav, speak, toolVoices } from "./tts.ts";
+import { READER_MODELS, enginesIn, readWav, readerModelOf, speak, toolVoices } from "./tts.ts";
 import { PROFILES, formatOf, readProject, readVideoFile, scriptOf, type VideoFile } from "./video-file.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 // npm runs scripts in the package folder; paths on the command line are relative to where it was typed.
 const CALLER = process.env.INIT_CWD ?? process.cwd();
 const CACHE = cacheRoot(ROOT);
-const { tts: TTS_CACHE, models: MODELS } = cachePaths(CACHE);
+const { tts: TTS_CACHE, models: MODELS, python: PYTHON } = cachePaths(CACHE);
 // HyperFrames asks npm for a newer version on every run, from a process that outlives ours; the
 // tool pins its version, and runs offline.
 process.env.HYPERFRAMES_NO_UPDATE_CHECK = "1";
@@ -50,8 +50,10 @@ A video is one file, <name>.yaml, in a project whose package.json names the plug
 
 Commands
   setup             Fetch once what the other commands need: the voice models, what marks a
-                    word's stress in Ukrainian and Russian, and HyperFrames' Chrome. The only
-                    command that uses the network (AGENTS.md, "Offline")
+                    word's stress in Ukrainian and Russian, HyperFrames' Chrome, and, on a
+                    machine with Python 3.12, what the readers' Russian voices run on,
+                    ESpeech's and Qwen's. The only command that uses the network (AGENTS.md,
+                    "Offline")
   make <file.yaml>  A video: its plan, the voices and the fit, the sound, then what its outputs
                     turn on: its page (off by default), and the drawing, check and the video, each
                     stage from the cache when what it is made from is unchanged. Writes the
@@ -253,7 +255,7 @@ async function playScript(video: VideoFile, fit: boolean, plugin: () => Promise<
   for (const line of lines) if ("text" in line) marked.set(line.line, await mark(line.text, language));
   logUnsure(Array.from(marked, ([line, { unsure }]) => ({ line, unsure })));
   log(`Narration (${lineVoice(video.settings, NARRATOR) ?? "no voice"}, ${LANGUAGES[language]})`);
-  const engines = enginesIn(MODELS);
+  const engines = enginesIn(MODELS, PYTHON, log);
   const voices: Voiced[] = [];
   /** How long each line lasts by itself, seconds, by its line in the file: none for an open one. */
   const own = new Map<number, number>();
@@ -406,7 +408,7 @@ async function playPlan(video: VideoFile, fit: boolean, plugin: () => Promise<Pl
   const unsaid = await unspoken(script);
   if (unsaid) throw new Error(`${video.file}: ${unsaid}`);
   log(`Narration (${voiceOf(script, {}) ?? "no voice"}, ${LANGUAGES[script.language]})`);
-  const [spoken] = await narrate(script, enginesIn(MODELS), TTS_CACHE, log, markerIn(MODELS));
+  const [spoken] = await narrate(script, enginesIn(MODELS, PYTHON, log), TTS_CACHE, log, markerIn(MODELS));
   logUnsure(spoken!.map(({ n, unsure }) => ({ line: n, unsure })));
   const voiced = spoken!.map((l) => [l.text, l.speaker, l.cue, path.basename(l.audioFile), l.duration]);
   const fitKey = keyOf("fit", plan, voiced, script.fps, script.timing);
@@ -483,8 +485,12 @@ async function makeFile(file: string, opts: { fit: boolean; profile: string | un
   const outputs = opts.fit ? [] : opts.as ? [opts.as] : MODES.filter((mode) => video.settings.outputs[mode]);
   if (!opts.fit && outputs.length === 0) throw new Error(`${video.file}: its outputs turn off both the video and the web page, so there is nothing to make: turn one on, or give --as`);
   // Before anything is written: what the command needs is on this disk, or it names what is not.
-  // Only the video is drawn and checked with HyperFrames, in its Chrome.
-  Object.assign(process.env, ready(ROOT, CACHE, outputs.includes("video") ? ["voice", "browser"] : ["voice"]));
+  // Only the video is drawn and checked with HyperFrames, in its Chrome; only a video one of whose
+  // voices, the narrator's or the cast's, is a reader's needs what that voice's model runs on.
+  const { settings } = video;
+  const given = [settings.voice, ...Object.values(settings.cast)].map((voice) => readerModelOf(voiceIn(voice, settings.language) ?? ""));
+  const readers = READER_MODELS.filter((model) => given.includes(model)).map((model) => model.key);
+  Object.assign(process.env, ready(ROOT, CACHE, ["voice", ...(outputs.includes("video") ? ["browser" as const] : []), ...readers]));
   const release = await lock(video.cache, video.name, process.argv.slice(2).join(" "));
   const as = outputs.map((mode) => (mode === "web" ? "a web page" : "a video")).join(" and ");
   log(`Video: ${video.file}${video.profile ? `, profile ${video.profile}` : ""}${video.script ? ", a script" : ""}${opts.fit ? "" : `, as ${as}`}`);
@@ -607,12 +613,15 @@ async function main() {
 
   if (command === "voices") {
     ready(ROOT, CACHE, ["voice"]);
-    const engines = enginesIn(MODELS);
+    // A reader's voices have samples on a machine set up for their model, and are only listed on one that is not.
+    const lacks = READER_MODELS.map((model) => ({ model, lines: missing(ROOT, CACHE, [model.key]) })).filter(({ lines }) => lines.length > 0);
+    const engines = enginesIn(MODELS, PYTHON, log);
     const dir = path.join(ROOT, "out", "voice-samples");
     await mkdir(dir, { recursive: true });
     const voices = await toolVoices();
     log("All voices, by language:");
     for (const language of new Set(voices.map((v) => v.language))) log(`  ${language}: ${voices.filter((v) => v.language === language).map((v) => v.name).join(", ")}`);
+    for (const { model, lines } of lacks) log(`No samples of ${model.name}'s voices (ru_${model.key}_…), which are not set up on this machine (npm run video -- setup):\n${lines.map((l) => `  - ${l}`).join("\n")}`);
     // A few of Kokoro's, and each of the others, saying the text given, or a sample in its own language.
     const sampled = ["af_heart", "af_bella", "af_nicole", "am_michael", "am_fenrir", "am_puck", "bf_emma", "bm_george", "bm_fable"];
     const samples: Record<string, string> = {
@@ -621,7 +630,7 @@ async function main() {
       ru: "Это образец моего голоса, чтобы вы могли выбрать тот, который вам нравится.",
     };
     const mark = markerIn(MODELS);
-    for (const { name, language } of voices.filter((v) => !v.language.startsWith("en-") || sampled.includes(v.name))) {
+    for (const { name, language } of voices.filter((v) => (!v.language.startsWith("en-") || sampled.includes(v.name)) && !lacks.some(({ model }) => model === readerModelOf(v.name)))) {
       // A sample is said as a video's line is: its words' stresses marked.
       const { text } = await mark(arg ?? samples[language.slice(0, 2)]!, language.slice(0, 2) as Language);
       const spoken = await speak(engines(name), TTS_CACHE, { text, voice: name, speed: 1 });
