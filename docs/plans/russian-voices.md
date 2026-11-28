@@ -3,19 +3,21 @@
 ## Now
 
 - Plan written 2026-11-28, at the user's ask, their yes that day.
-  Next: step 1.
-- Python: the user's yes that day, for step 1 alone, in a folder git
-  ignores. The tool gets none.
-- Found that day on the models' own pages. Nothing was run or heard.
+  Step 1 is done. Next: the readers picked for the voices, which the
+  user asked for after it (step 1's last bullet); then step 2.
+- Python: the user's yes that day, twice. First for step 1's trial, in
+  a folder git ignores. Then, having heard both ways, for these two
+  voices in the tool: each model is run as its authors run it, and the
+  rest of the tool stays without Python (see Goal).
+- The models, from their own pages:
   - **ESpeech-TTS-1 RL-V2** (Hugging Face `ESpeech/ESpeech-TTS-1_RL-V2`;
-    August 2025; 2.7 GB, a `.pt` and a `vocab.txt`): an F5-TTS model,
-    Russian. Its licence tag is Apache-2.0; F5-TTS's own base weights
-    are CC-BY-NC, and its page does not say whether it began from them.
+    August 2025): an F5-TTS model, Russian. Its licence tag is
+    Apache-2.0; F5-TTS's own base weights are CC-BY-NC, and its page
+    does not say whether it began from them.
   - **The Qwen3-TTS stress fine-tune** (Hugging Face
-    `siriusfreak/qwen3-tts-12hz-1.7b-ru-stress-cf`; October 2026;
-    3.86 GB): Qwen3-TTS 1.7B Base, taught to follow a stress mark.
-    Apache-2.0; its page warns that part of its training text declares
-    no licence.
+    `siriusfreak/qwen3-tts-12hz-1.7b-ru-stress-cf`; October 2026):
+    Qwen3-TTS 1.7B Base, taught to follow a stress mark. Apache-2.0;
+    its page warns that part of its training text declares no licence.
   - **A voice,** for both, is a recording of a few seconds with its
     text. Neither has voices of its own, and neither sets an emotion
     but by that recording.
@@ -24,18 +26,97 @@
     own mark, an acute after the vowel, on "only what matters, or every
     word"; its page says it follows 96 % of the marks that go against
     the dictionary, and the base model 17 %.
-  - **With no Python.** Both are published for Python. ESpeech may run
-    by CrispASR (GitHub `CrispStrobe/CrispASR`, MIT: a C++ program with
-    Windows builds and an `f5-tts` backend), from the model as
-    `antonsuslyaev/espeech-whisper-native-runtime` publishes it (GGUF,
-    its vocoder inside). The fine-tune may run by qwentts.cpp (GitHub
-    `ServeurpersoCom/qwentts.cpp`, MIT, C++; a fixed seed gives the
-    same bytes), once its weights are converted by that project's
-    `convert.py`, which is Python. No page shows either pair working.
   - **Others' tests.** ESpeech said 6 of 6 lines word for word (GitHub
     `meshoklv/ru-speech-bench`, September 2026), and was rated 4.5 of 5
     for naturalness (tekkix.com's overview, February 2026). The
     fine-tune has its author's numbers alone.
+- Step 1, 2026-11-28, on the user's word that day: both models are
+  kept, each run by Python and given every word marked, and their
+  voices are made from LibriVox readers' recordings.
+  - How. Each model said the 51 said lines of `m4-ru` in Python, as its
+    page runs it, on this machine's GPU (RTX 3050, 8 GB): with no mark,
+    with the tool's marks, and with every word marked by RUAccent. Each
+    in a voice made from a line Supertonic's `ru_m1` says, and in one
+    made from a sentence of LibriVox's «Дворянское гнездо», read by
+    "tovarisch" (public domain). The page the user listened by, the
+    scripts and the downloads (14 GB) are in `out/russian-voices/`.
+  - Hints, not an ear's: Whisper judged each recording's words, and the
+    fine-tune's own stress detector its stresses (wrong on about 2
+    words of 100). Lines with other words, of 51, and words stressed
+    elsewhere than RUAccent marks, of 149: Supertonic today 0 and 4.
+    ESpeech with no mark 8 to 9 and 20 to 27, with the tool's marks 7
+    to 8 and 16 to 24, with every word 3 to 4 and 1 to 2. The fine-tune
+    with no mark 2 to 3 and 3, with the tool's marks 2 and 1 to 3, with
+    every word 1 to 2 and none.
+  - Both lose or garble some very short lines («Ты?!», «Какие?», «И
+    что?»): by another draw of the noise the same line may be whole.
+    RUAccent marks «как-нибу́дь», which is wrong: the fine-tune follows
+    it, ESpeech does not.
+  - A line lasts longer than Supertonic's: ESpeech's 1.13 times in the
+    Supertonic-made voice and 1.34 in the reader's (its pace is the
+    recording's), the fine-tune's 1.27 and 1.55.
+  - **Python here:** 3.12.6, with the machine's own torch 2.12.0 for
+    CUDA 12.6, and over it an environment for each model, as the two
+    ask for different `transformers`: `f5-tts` 1.2.0 with `ruaccent`
+    1.6.0 and `vocos` 0.1.0; `qwen-tts` 0.1.1. Both ran on the GPU;
+    neither was tried on the CPU. This machine's torchaudio reads no
+    file (its torchcodec lacks FFmpeg's DLLs): the trial reads a WAV
+    by `soundfile`.
+  - **ESpeech-TTS-1 RL-V2.**
+    - Files: `espeech_tts_rlv2.pt`, 2.70 GB (the weights twice, in 32
+      bits; one half is used), and `vocab.txt`, F5-TTS's own 2545 rows;
+      licence tag Apache-2.0; revision `f582b6e5`. Its vocoder, Vocos
+      (`charactr/vocos-mel-24khz`, 54 MB, MIT). RUAccent's own files,
+      501 MB as its package fetched them (MIT).
+    - Marks: every word, a `+` before the vowel, as RUAccent gives them
+      (a word with ё has none). RUAccent ran in Python, as the model's
+      demo runs it; the word-stress trial's port of it to Node marks
+      the 51 lines the same.
+    - A line takes 5 s (median; 48 steps, the demo's own), and the
+      model's loading 3 s. Five lines said twice, by one seed: the same
+      bytes.
+  - **The Qwen3-TTS stress fine-tune.**
+    - Files: `model.safetensors`, 3.86 GB, and its `speech_tokenizer`,
+      0.68 GB, with their small configs: 4.5 GB. Apache-2.0, revision
+      `c16b3af3`; its page's warning stands.
+    - Marks: every word, by the tool's own mark, the acute: the user
+      heard that as the better (the page's column 13 over 12, the
+      tool's marks). The voice's text has none, as in the model's
+      training, which also marked no word of one vowel and none with ё.
+    - A line takes 2.9 s (median), in bfloat16, and the model's loading
+      3 s. Five lines said twice, by one seed: the same bytes.
+  - **With no Python,** found and not taken: the user heard Python's
+    as the better, and chose it over checking each copy against it.
+    - ESpeech, exported to ONNX in Python by the script of GitHub
+      `DakeQQ/F5-TTS-ONNX` (Apache-2.0, commit `427f545`) and said from
+      Node by the tool's own `onnxruntime-node`: Python's sound, once
+      the 21 ms at full scale that its graph adds to each line's end
+      are cut (from the same starting noise the two make nearly one
+      recording). But a line takes 24 to 35 s on the GPU through
+      DirectML, and 71 s on the CPU; and nobody publishes the graphs,
+      1.42 GB.
+    - ESpeech by CrispASR (GitHub `CrispStrobe/CrispASR`, MIT) was not
+      run: it puts a watermark and a signed manifest into what it
+      makes, and a spoken English sentence before each clip in a cloned
+      voice, and asks two attestations. The user chose not to use it.
+    - The fine-tune by qwentts.cpp (GitHub
+      `ServeurpersoCom/qwentts.cpp`, MIT, commit `2edb35f`), built here
+      for the CPU: 7.4 s a line, the same bytes each run, and by
+      measure as loud and as clean as Python's. But it needs the
+      talker as GGUF, 2.08 GB, made by its `convert.py`, which is
+      Python; and nobody publishes that file, nor the program for
+      Windows.
+    - Auto mode refused Claude a downloaded program, a build of cloned
+      C++ and a cloned script: the user ran those.
+    - Their files (the GGUF and ONNX ones, CrispASR's; 14 GB) are
+      deleted, at the user's word; what they said stays on the page.
+  - No file of the repo changed but this plan.
+  - **Open:**
+    - which readers the voices are: one was heard, and the user asked
+      that day for more of them to pick from;
+    - for step 2's and 3's sessions: how `setup` gets Python's
+      packages, pinned, and what it asks of the machine; where it
+      takes each LibriVox voice, a clip with its text.
 
 
 ## Goal
@@ -43,10 +124,11 @@
 A character of a Russian video, or its narrator, may have a voice of
 ESpeech-TTS-1 RL-V2 or of the Qwen3-TTS stress fine-tune, named as any
 voice is. The tool says its lines offline after `setup`, with their
-stress marks, the writer's and the tool's. The tool stays without
-Python: each engine runs in Node, or is a program the tool starts, as it
-starts ffmpeg. Supertonic's Russian voices stay, and every video made
-today makes the same.
+stress marks, the writer's and the tool's. These two voices are said by
+Python, each model as its authors run it: a program the tool starts, as
+it starts ffmpeg. The rest of the tool stays without Python, and a
+video with neither voice needs none. Supertonic's Russian voices stay,
+and every video made today makes the same.
 
 **Out of scope:** Ukrainian and English; an emotion set for a line
 (both models take theirs from the voice's recording alone); a project's
@@ -91,8 +173,7 @@ character's lines in it, and made again takes them from the cache;
 The same for the second model: a fourth engine, run as step 1 found.
 `Effort: xhigh`. **Done when:** as step 2, for its voices.
 
-A model the user drops in step 1, or one with no way to run without
-Python, has no step: the plan stops there for the user's word. If a
-model must have every word marked, the tool needs RUAccent's dictionary
-and its network of letters (365 MB, left out today): a step to add
-then, with the user's yes.
+Both are run by Python, and given every word marked (see `## Now`): by
+RUAccent in Python, as ESpeech's demo does, or by the tool, which then
+needs RUAccent's dictionary and its network of letters (365 MB, left
+out today). Step 2 settles which, with the user's yes.
