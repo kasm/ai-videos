@@ -3,8 +3,7 @@
 ## Now
 
 - Plan written 2026-11-28, at the user's ask, their yes that day.
-  Step 1 is done. Step 2 is built and checked, and waits for the user
-  to hear its samples. Next: step 3.
+  Steps 1 and 2 are done. Next: step 3.
 - Python: the user's yes that day, twice. First for step 1's trial, in
   a folder git ignores. Then, having heard both ways, for these two
   voices in the tool: each model is run as its authors run it, and the
@@ -142,7 +141,7 @@
     but this machine's own, and Python given a proxy that lets nothing
     through and counts what asks. So `voices` wrote a sample of each of
     the twelve, into `out/voice-samples/`, and nothing asked for the
-    network. The user has not heard them yet.
+    network. The user heard the twelve that day: "samples are fine".
   - `make --fit` of `m4-ru`, Sergey given `ru_espeech_m3` in its
     `cast:`, the network off the same way: his 22 lines said, 12 s for
     Python to start and about 3.5 s a line. Made again: all 51 lines
