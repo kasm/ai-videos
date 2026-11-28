@@ -3,8 +3,8 @@
 ## Now
 
 - Plan written 2026-11-28, at the user's ask, their yes that day.
-  Step 1 is done. Next: the readers picked for the voices, which the
-  user asked for after it (step 1's last bullet); then step 2.
+  Step 1 is done. Step 2 is built and checked, and waits for the user
+  to hear its samples. Next: step 3.
 - Python: the user's yes that day, twice. First for step 1's trial, in
   a folder git ignores. Then, having heard both ways, for these two
   voices in the tool: each model is run as its authors run it, and the
@@ -111,12 +111,60 @@
     - Their files (the GGUF and ONNX ones, CrispASR's; 14 GB) are
       deleted, at the user's word; what they said stays on the page.
   - No file of the repo changed but this plan.
-  - **Open:**
-    - which readers the voices are: one was heard, and the user asked
-      that day for more of them to pick from;
-    - for step 2's and 3's sessions: how `setup` gets Python's
-      packages, pinned, and what it asks of the machine; where it
-      takes each LibriVox voice, a clip with its text.
+  - **The voices:** twelve LibriVox readers, six low voices and six
+    high, all kept for now, on the user's word that day: Alexander
+    Myltsev, tovarisch, Kazbek, Vladimir Anyanov, Vladimir Vakhter,
+    Alex Strekalov; Anna Sosnovskaya, Евгения Сивохина, Лена Сухая,
+    T.Honcharyk, Galina Seregina, Anastasiia Solokha.
+    - Of twenty readers of prose looked at, those with the cleanest
+      recordings and plain speech. A voice is one sentence of about
+      7 s cut from the reader's recording, with its text: 0.3 MB as a
+      WAV, 4 MB the twelve.
+    - Both models said four lines of `m4-ru` in each: Whisper heard
+      other words in 1 recording of 96, and the detector no stress
+      elsewhere. The page to hear them by is
+      `out/russian-voices/listen/voices.html`.
+    - Step 2 took the clips and their texts into the repo,
+      `voices/ru/`.
+- Step 2, 2026-11-28, on the user's three answers that day.
+  - The answers. The words a line leaves unmarked are marked by
+    RUAccent in Python, as the model's demo does. Python's packages are
+    an environment of the tool's own, each pinned with its sha256,
+    torch among them. The clips are in the repo, and the voices are
+    `ru_espeech_m1` to `m6` and `f1` to `f6`, each kind from the
+    lowest.
+  - `setup` ran whole on this machine: the environment made from the
+    lists (156 packages, 3.2 GB fetched, 5.6 GB on the disk), ESpeech's
+    files fetched and checked (2.9 GB; the model's 2.7 GB file was
+    copied from the trial's folder, and passed the same check), and its
+    program started, on the GPU. Run again, it kept all of it, in 16 s.
+  - The network off, by a stand-in: every connection from Node refused
+    but this machine's own, and Python given a proxy that lets nothing
+    through and counts what asks. So `voices` wrote a sample of each of
+    the twelve, into `out/voice-samples/`, and nothing asked for the
+    network. The user has not heard them yet.
+  - `make --fit` of `m4-ru`, Sergey given `ru_espeech_m3` in its
+    `cast:`, the network off the same way: his 22 lines said, 12 s for
+    Python to start and about 3.5 s a line. Made again: all 51 lines
+    from the cache, and no Python started. A hint, not an ear's:
+    Whisper heard 20 of the 22 word for word (line 46 without its «А
+    ты?»). The file is again as the user wrote it. `make
+    cartoons/videos/hello.yaml`: its voices and every stage from the
+    cache.
+  - `npm test` (398, the model's own among them: a line the same from
+    two runs) and `npm run typecheck` pass; cartoons' 67 too.
+  - Found on the way, and now a rule of the tool's own: a line of a
+    word or two («Какие?», «И что?») came out silent, 13 of 72 tried,
+    two of them in `m4-ru`. A line now has 0.8 s at least, and one that
+    is silent is said again by another draw of its noise: 2 of the 72
+    were silent before that second draw, and Whisper heard the line's
+    words in 61, for 48.
+  - Not tried: the CPU; `setup` on a machine without Python 3.12 (its
+    tests alone say what it does there).
+  - For step 3: the lists of packages were made to suit `qwen-tts`
+    0.1.1 too, so the second model may share the environment. Of the
+    trial's folder step 3 still needs `models/qwen-ru`; the rest of
+    `out/russian-voices/` may go, at the user's word.
 
 
 ## Goal
