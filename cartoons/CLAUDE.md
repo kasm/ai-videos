@@ -65,6 +65,12 @@ the tool's projects, and a session for it is opened in the repo's root.
   - `picture.ts`: one frame's picture, as an SVG, from what the tool says
     the frame shows (`drawScript`): who stands where, facing which way,
     with the arm, the eyes and the mouth how.
+  - `face.ts`: a face that feels (How a cartoon is drawn, below): the
+    emotions (`EMOTIONS`), how each moves the face, how a set of them
+    makes one face (`faceOf`), and that face drawn on a character's eyes
+    and mouth. No script names an emotion yet.
+  - `faces.ts`: no part of the plugin, as it writes a file: the sheet of
+    faces (Running, below).
   - The rest is the tool's, the same for every plugin: reading the file and
     its script, laying its lines in time, what each frame shows, the SVG
     turned into pixels and the encoder.
@@ -75,6 +81,11 @@ Node 24. From this folder (from the repo's root, `cd cartoons` first, or
 give the tool the paths from there: `make cartoons/videos/<name>.yaml`):
 
 - `npm test`: the tests (`node --test`); `npm run typecheck`.
+- `npm run faces`: the sheet of faces, `out/faces.html`, to judge them by
+  eye: Pip, Bramble and Maya (or the characters named after `--`), each
+  emotion at 0.5 and 1, joy in five steps and sets of two, each face still,
+  blinking and talking, and each emotion on the whole character, as big
+  as a video shows it.
 - `npm run -s video -- story stories/<name>.md`: the three below in one
   command, by the clipboard, for the user in a terminal on Windows: the
   prompt copied for the chat, each answer the user copies added to
@@ -170,6 +181,35 @@ drops), until wide open they are nearly as tall as wide (`MOUTH_OPEN`,
 as the library draws it. Only the speaker's mouth moves: a line's track
 opens the mouth of the character who says it, and the narrator's opens
 none.
+
+A face shows what its character feels (`face.ts`; the research is the
+repo's `docs/facial-emotions.md`): a set of emotions from a fixed list
+(`EMOTIONS`: joy, sadness, anger, fear, surprise, disgust, suspicion,
+shyness), each 0 to 1. A face is a few numbers, its features: each brow's
+height and slant, each eye's upper and lower lid, the gaze, the mouth's
+curve, width, skew and opening, a blush (`FEATURES`). Each emotion moves
+some of them, each coming in over its own stretch of the emotion's
+strength, so a faint smile is the mouth alone (`LOOKS`). Where several
+move one region (the brows, the lids, the gaze, the mouth, the cheeks),
+each has a share by how strongly it claims it, its strength times its
+claim, cubed: so joy with sadness has sad brows over a smile, not a flat
+mouth, and fear with surprise does not go past either. A pair that still
+looks wrong has a correction of its own (`PAIRS`). The plugin draws it
+from the eyes and the mouth the library has, and nothing else:
+
+- a brow above each eye, in the pupil's colour, which shows only as the
+  face moves it: with no feeling, and in joy, there is none;
+- the lids cut the eye's white, and the body behind shows through, with
+  a line at each lid's edge; a blink squashes the eye between its lids,
+  so narrowed eyes close further;
+- the pupils move with the gaze, never further out than they are drawn;
+- the mouth is drawn as a curve, the library's ellipse when at rest, and
+  the voice opens it from where the face has it;
+- a blush under each eye.
+
+With no feeling the character is drawn as before, frame for frame. A
+character whose eyes are not white ellipses each with a pupil, or whose
+mouth is not one ellipse, shows no feeling there.
 
 ## Voices
 
@@ -454,11 +494,12 @@ sounds:
   so `[0, -170]` is 170 pixels above the ground. Draw a character
   **facing right**: a turn mirrors it. Three names mean something to the
   plugin:
-  - `mouth` is the part that talks: draw it closed, as a flat shape, with
-    room under it for the jaw to drop (about 0.9 of its width). On a
-    character with no `mouth` part nothing opens.
-  - `eyes` is the part that blinks, by itself. With no `eyes` part
-    nothing blinks.
+  - `mouth` is the part that talks: draw it closed, as a flat ellipse,
+    with room under it for the jaw to drop (about 0.9 of its width). A
+    face curves it. On a character with no `mouth` part nothing opens.
+  - `eyes` is the part that blinks, by itself: a white ellipse for each
+    eye, then a pupil ellipse in each, which a face's brows and lids are
+    drawn on. With no `eyes` part nothing blinks.
   - `arm` is the part that waves and points: draw it hanging straight
     down, on the character's front side (its right, as drawn), after the
     body so it is drawn over it. A character with an `arm` has a

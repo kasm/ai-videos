@@ -2,7 +2,16 @@
 
 ## Now
 
-- Not started. **Next: step 1.**
+- The user's pick, 2026-11-29: the plugin draws a face's brows, lids
+  and curving mouth from the eyes and the mouth the library has, and
+  `library.yaml` gains nothing for it.
+- Step 1 done 2026-11-29. Checked by `cartoons/src/face.test.ts`,
+  `npm test` (78 pass in `cartoons/`, 403 here) and `npm run
+  typecheck` in both; each of the 22 videos in `cartoons/videos/` drew
+  every frame's SVG as before, hashed as `make` hashes them, and `make
+  videos/hello.yaml` wrote its `.svgs` as before. The user accepted the
+  list and the look on `cartoons/out/faces.html` that day. **Next:
+  step 2.**
 
 
 ## Goal

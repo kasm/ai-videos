@@ -3,6 +3,7 @@
 // same frame is the same text, and the same pixels. The script names actions; how each looks (the
 // numbers below) is the plugin's.
 import type { Library as LibraryFile, Shown, ShownAction } from "ai-videos/plugin";
+import { eyesSvg, faceOf, feelsAny, mouthSvg, type Feelings } from "./face.ts";
 import { ARM, PACE, STAGE, readLibrary, type Library, type Pose } from "./library.ts";
 import type { Did, Setting } from "./script.ts";
 
@@ -57,6 +58,8 @@ export interface Actor {
   arm: number;
   /** How open its eyes are: 1, or less in a blink. */
   eyes: number;
+  /** What it feels, each emotion 0 to 1 (face.ts); with none, its face is as the library draws it. */
+  feels?: Feelings;
 }
 
 export interface Staging {
@@ -232,11 +235,15 @@ function blink(shapes: Shape[], open: number): Shape[] {
 /**
  * A character's parts in the order written, around the point between its feet: mirrored when it
  * faces left, its `mouth` as open as `mouth` says, its `eyes` as the blink leaves them, and its
- * `arm` turned around the shoulder. A part that is as written is drawn as written.
+ * `arm` turned around the shoulder. A part that is as written is drawn as written. A character that
+ * feels has its eyes and its mouth drawn by its face (face.ts), where the face can be drawn on them.
  */
-function characterSvg(character: Character, actor: Actor, mouth: number): string {
+export function characterSvg(character: Character, actor: Actor, mouth: number): string {
   const facing = n(actor.facing, 10000);
+  const face = feelsAny(actor.feels) ? faceOf(actor.feels!) : undefined;
   const parts = Object.entries(character.parts).map(([part, shapes]) => {
+    const felt = !face ? undefined : part === MOUTH ? mouthSvg(shapes, face, mouth, MOUTH_OPEN) : part === EYES ? eyesSvg(actor.name, shapes, face, actor.eyes) : undefined;
+    if (felt !== undefined) return felt;
     if (part === MOUTH && mouth > 0) shapes = shapes.map((shape) => openMouth(shape, mouth));
     if (part === EYES && actor.eyes < 1) shapes = blink(shapes, actor.eyes);
     const svg = shapes.map(shapeSvg).join("");
