@@ -43,8 +43,9 @@ the tool's projects, and a session for it is opened in the repo's root.
     script, which is all of it: a cartoon is a script alone.
   - `guide.ts`: the plugin's part of the guide to a script (`SCRIPT_GUIDE`),
     which is the format in the tool's prompt for a web chat: what a cartoon
-    can show, a whole file as an example, how to tell a story in it, and how
-    to draw a new character or background (`DRAWING`). A web chat reads it
+    can show, a whole file as an example, how to tell a story in it, how its
+    feelings become a `feel` and when a face changes slowly, and how to draw
+    a new character, its face too, or a background (`DRAWING`). A web chat reads it
     with no other file of this project, so it says all it needs; the tool
     adds how a script is written, the actions, `library.yaml` and the
     voices. It is in English; `guide-uk.ts` and `guide-ru.ts` say the same
@@ -475,7 +476,8 @@ scenes:
   language (Running, above; the tool's `AGENTS.md`, "prompt"), and `import` checks
   each episode as `check` does. The tests compile each language's example
   against the library, and find the three the same cartoon: the same rows,
-  only the words and the voices in their language.
+  only the words and the voices in their language, Mo's face growing glad
+  all through the radio's line, and a set of two.
 
 ## The library
 

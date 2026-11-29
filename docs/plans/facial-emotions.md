@@ -28,7 +28,23 @@
   frames drew the same pixels as before. Each character but Mole, Badger
   and Marten (a few faint pixels) drew the same pixels as before in 65
   sets, still, blinking and talking. The user accepted the sheet of all
-  fourteen on `cartoons/out/faces.html` that day. **Next: step 4.**
+  fourteen on `cartoons/out/faces.html` that day.
+- The user's picks, 2026-11-29: the guide alone says which eyes and mouth
+  a face is drawn on (a check only if a chat's new character could not
+  feel); the check runs in two copies of `cartoons/` outside the repo, so
+  neither sees the other's new character; the default model, once in
+  each language; `cartoons/stories/the-red-kite.md`, kept alone.
+- Step 4 done 2026-11-29. Checked by `npm test` (85 pass in `cartoons/`,
+  403 here) and `npm run typecheck` in both; `make videos/hello.yaml`
+  drew its `.svgs` as before, and no file the picture is drawn from
+  changed. A fresh `claude -p` with no tools, the default model, given
+  only the prompt for `the-red-kite` from an empty folder, in English and
+  with `--language ru`, each wrote one episode that imported and made
+  with no edit by hand: Tuk glad and doubtful at once, Mo turning glad in
+  three steps over Pip's lines, Rusty the fox drawn with eyes and a mouth
+  the face is drawn on, her brows, lids, blush and smile shown. Neither
+  used `takes=` for one slow change. The user watched both and accepted
+  them that day. **All four steps are done.**
 
 
 ## Goal

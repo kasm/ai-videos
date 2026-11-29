@@ -1,6 +1,6 @@
 // The plugin's part of the video tool's guide to a script (the tool's AGENTS.md, "prompt" and "A
 // script"): what a cartoon can show, a cartoon's file with an example, how to turn a story into it,
-// and how to draw a new character or background for the library. A web chat reads it with no file of
+// its feelings too, and how to draw a new character, with its face, or a background for the library. A web chat reads it with no file of
 // this project: the tool adds how a script is written, the actions, library.yaml and the voices. It is
 // in English; guide-uk.ts and guide-ru.ts say the same in Ukrainian and Russian, and a change here is
 // made there too.
@@ -15,8 +15,8 @@ A character the library lacks is drawn under library: characters:, in the librar
 - Give it the four parts the others have, so that it can do all they do:
   - body comes first. Ears, a snout, a tail or a hat are more shapes in it, or parts of their own before the arm.
   - arm hangs straight down on its front side (its right), after the body, so it is drawn over it. With an arm, the character has shoulder: [x, y] beside its parts: the middle of the arm's upper end, which the arm turns around.
-  - eyes blink. Put the pupils nearer the right side of each eye, the way it faces.
-  - mouth is drawn closed, as a flat shape inside the body, with room under it for the jaw to drop, about 0.9 of its width: it opens as the character talks.
+  - eyes blink and show what the character feels: a white ellipse for each eye, then a smaller dark ellipse inside each, its pupil, and no other shape. Put the pupils nearer the right side of each eye, the way it faces. Draw the eyes on the body, or on a head drawn before them, that holds each eye whole: its colour is the lids'. Above each eye leave the face clear for about the eye's height, no hair and no hat, where its brow shows, and a little room below it for a blush.
+  - mouth is one flat ellipse inside the body, drawn closed, with room under it for the jaw to drop, about 0.9 of its width: it opens as the character talks, and curves as it feels.
 - Make it easy to tell from the others: its own colour and its own size. Pip is 220 by 340 pixels, Mo 190 by 430, Tuk 170 by 240. Keep it at most 400 wide, so it stays clear of a neighbour on the next mark, and at most 700 tall. Say in a comment what it is.
 
 ### Drawing a new background
@@ -27,7 +27,7 @@ A background the library lacks is drawn under library: backgrounds:, when no bac
 /**
  * The plugin's part of the guide to a cartoon's script (the tool's AGENTS.md, "A script"), which
  * the tool's prompt for a web chat has: what a cartoon can show, a whole file as an example, a
- * scene's own keys, how a story is told in it, and how to draw what the library lacks. The tool adds how a script's lines are written, and the actions (script.ts, ACTIONS). The
+ * scene's own keys, how a story is told in it, its feelings as faces, and how to draw what the library lacks. The tool adds how a script's lines are written, and the actions (script.ts, ACTIONS). The
  * example compiles against library.yaml (script.test.ts).
  */
 export const SCRIPT_GUIDE = `
@@ -51,13 +51,14 @@ scenes:
       mo say @ hello.word(news): What news?
       & pip stand
       together:
-        radio say: And now the news. The pond is frozen, and it will stay so all week.
+        [news] radio say: And now the news. The pond is frozen, and it will stay so all week.
+        mo feel joy=0.6 takes=news.length
         in order pause=beat / 2:
           pip say: There it is!
           mo say: Hush, I want to hear.
       together:
         mo jump times=2
-        mo feel joy=0.8
+        mo feel joy=1
         mo say: We can skate!
         pip turn @ block.start + 1s
         pip point @ prev.end
@@ -82,6 +83,7 @@ scenes:
         pip walk to=off-right speed=slow
         pip wave
         mo look-at target=pip
+        mo feel joy=0.4 sadness=0.6
         narrator say: And Pip goes home.
 \`\`\`
 
@@ -112,6 +114,19 @@ scenes:
 - A look is for one who stands: somebody who walks away from the one it looks at would go backwards. It is at a character of the scene, and not at a place.
 - Two who go somewhere together are two walks, joined: mo walk to=right, and below it & pip walk to=left-of(mo, near). Pip keeps beside Mo all the way, if it stands there as they set out.
 - Two who run off together, out of the scene, are two walks to off-right, or off-left, joined and given one speed: pip walk to=off-right speed=fast, and below it & mo walk to=off-right speed=fast. So they keep their gap. Fitted to the words beside them, the one behind would hurry, and run into the other.
+
+### Feelings
+
+- Every face feels nothing as a scene begins. Give a character a feel where the story says what it feels, or shows it: a sigh, a jump for joy, a cry, a step back, words such as How wonderful! Give it another where that changes. Who hears the news, good or bad, shows it as they hear it, not after.
+- A feeling is one emotion of the list, or two: more are not seen on one face. Weigh them in steps of about 0.2: 0.3 is a hint, and already plain to see, 0.6 a clear feeling, 1 the peak of the story, a jump for joy or a scream.
+- Two at once make one face. Glad but doubtful: joy=0.6 suspicion=0.6. Glad and sad, at a parting: joy=0.4 sadness=0.6. A fright: fear=0.6 surprise=0.6. A feel names all the face feels from then on, so one that adds a feeling to another names both: what it leaves out goes.
+- A face stays as it is, through the rows after it, until another feel changes it. When the feeling has passed, change it to what comes after, or to none: mo feel.
+- When a face changes is the story's:
+  - with the words it goes with: join the feel to them, and it changes as they are said;
+  - slowly, for a feeling that grows as somebody listens: over the whole of another's line, as Mo's in the example. Label the line and give the feel its length: takes=news.length, the feel in the line's together or joined to it by &;
+  - at once, for a start or a fright, at the word that does it: mo feel surprise=1 takes=0.1s @ a.word(bang);
+  - on a row of its own, between lines: it changes before the next row.
+- Change slowly only what grows: a smile that spreads, sadness that comes over somebody. A change to the opposite feeling, glad to angry, is quick, at once or with words: its middle would be a face of both.
 
 ### Lines
 

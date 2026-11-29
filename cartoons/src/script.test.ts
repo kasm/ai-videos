@@ -1207,6 +1207,12 @@ async function exampleCompiles(example: string, night: string) {
   assert.deepEqual(checked.scenes.map((scene) => scene.pause), [0.4, 0.6]);
   const said = lines.filter((line) => "text" in line).length;
   const compiled = compile(checked.scenes, Array.from({ length: said }, (_, n) => voiced(`${n}.wav`, 2)), SETTINGS, "example.yaml");
+  // Mo grows glad all through the radio's news, is as glad as can be at the skating, and is glad and sad at
+  // once as Pip goes home.
+  assert.deepEqual(script.scenes.flatMap((scene) => linesIn(scene.items)).filter((line) => line.action === "feel").map((line) => line.values), [{ joy: "0.6", takes: "news.length" }, { joy: "1" }, { joy: "0.4", sadness: "0.6" }]);
+  const news = compiled.scenes[0]!.lines.find((line) => line.who === "radio")!;
+  const grows = compiled.scenes[0]!.lines.find((line) => line.who === "mo" && line.action === "feel")!;
+  assert.deepEqual([grows.from, grows.frames], [news.from, news.frames]);
   // It changes to the night at the word, as Pip walks up to Mo.
   const [walk, told, change] = compiled.scenes[1]!.lines;
   assert.deepEqual([change!.who, change!.action, "values" in change! && change.values], ["scene", "background", { to: "night" }]);
