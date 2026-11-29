@@ -465,7 +465,7 @@ test("a character's line opens its mouth as the voice goes, and nobody else's; t
 });
 
 test("the check refuses an unknown action, a wrong value and an unknown name, each with its line and a hint", async () => {
-  assert.deepEqual(await issuesOf(["pip wlak to=middle"]), [{ line: 6, message: 'no action is named "wlak"', hint: "the actions are say, walk, jump, turn, look-at, wave, point, stand, background, play and loop: did you mean walk?" }]);
+  assert.deepEqual(await issuesOf(["pip wlak to=middle"]), [{ line: 6, message: 'no action is named "wlak"', hint: "the actions are say, walk, jump, turn, look-at, wave, point, stand, feel, background, play and loop: did you mean walk?" }]);
   assert.deepEqual(await issuesOf(["narrator say: Here is Pip.", "pip walk to=centre"]), [
     { line: 7, message: '"pip" walks to centre: no place is called "centre"', hint: "a place is a mark (off-left, left, middle, right and off-right), a character of the scene (pip and mo), or a point that values set (values: { centre: 300 })" },
   ]);
@@ -503,7 +503,7 @@ test("an action is worked out from how the lines above on its channel left the c
     ["wave", { from: "stand", to: "wave" }, 0.3],
     ["turn", {}, 0.5],
   ]);
-  // Each is on a channel of its own; only a walk is fitted to words, and only a look is open.
+  // Each is on a channel of its own; only a walk and a feel are fitted to words, and only a look is open.
   assert.deepEqual(Object.entries(plugin.script.actions).map(([name, { channels, ...more }]) => [name, ...channels, ...["fits", "open"].filter((how) => how in more)]), [
     ["walk", "place", "fits"],
     ["jump", "hop"],
@@ -512,6 +512,7 @@ test("an action is worked out from how the lines above on its channel left the c
     ["wave", "arm"],
     ["point", "arm"],
     ["stand", "arm"],
+    ["feel", "face", "fits"],
     ["background", "background"],
   ]);
   // In two blocks at once, one character's are still one after another, as they are written.
@@ -585,7 +586,7 @@ test("the check refuses a second look or a turn in a look's block, a look that h
 
 test("two actions on one channel that would begin at once are refused, and on two channels they are not", async () => {
   const hint = "write the two one after the other, in an in order: there, or begin this one by the end of the other (@ prev.end, or its label)";
-  for (const [one, other, channel] of [["walk to=middle", "walk to=left", "place"], ["jump", "jump times=2", "hop"], ["turn", "turn", "facing"], ["wave", "point", "arm"], ["point", "stand", "arm"], ["say: One.", "say: Two.", "voice"]]) {
+  for (const [one, other, channel] of [["walk to=middle", "walk to=left", "place"], ["jump", "jump times=2", "hop"], ["turn", "turn", "facing"], ["wave", "point", "arm"], ["point", "stand", "arm"], ["feel joy=1", "feel sadness=1", "face"], ["say: One.", "say: Two.", "voice"]]) {
     assert.deepEqual(await issuesOf(["together:", `  pip ${one}`, `  pip ${other}`]), [{ line: 8, also: [6, 7], message: `pip's ${channel} is busy with line 7, and the two would begin at once`, hint }]);
     assert.deepEqual((await issuesOf([`pip ${one}`, `& pip ${other}`])).map((i) => [i.line, i.also]), [[7, [6]]]);
   }
@@ -593,7 +594,7 @@ test("two actions on one channel that would begin at once are refused, and on tw
 });
 
 test("the check refuses an action by nobody on the stage, hops that are none, and a wave or a point by one drawn with no arm", async () => {
-  for (const action of ["walk to=left", "jump", "turn", "wave", "point", "stand"]) {
+  for (const action of ["walk to=left", "jump", "turn", "wave", "point", "stand", "feel joy=0.5"]) {
     const verb = `${action.split(" ")[0]}s`;
     assert.deepEqual(await issuesOf([`narrator ${action}`]), [{ line: 6, message: `the narrator is nobody on the stage: only a character ${verb}`, hint: "name a character the scene places: pip and mo" }]);
     assert.deepEqual((await issuesOf([`tuk ${action}`])).map((i) => i.message), ['"tuk" has no place in this scene']);
@@ -673,7 +674,7 @@ test("the check refuses a change of background by anybody else, one with no name
   for (const who of ["pip", "tuk", "pop", NARRATOR, "stage"]) {
     assert.deepEqual(await issuesOf([`${who} background to=night`]), [{ line: 6, message: `the background is the scene's to change, and not ${who}'s`, hint: "as in: scene background to=night" }]);
   }
-  for (const action of ["walk to=left", "jump", "turn", "wave", "point", "stand"]) {
+  for (const action of ["walk to=left", "jump", "turn", "wave", "point", "stand", "feel joy=0.5"]) {
     assert.deepEqual(await issuesOf([`scene ${action}`]), [{ line: 6, message: `the scene is nobody on the stage: only a character ${action.split(" ")[0]}s`, hint: "name a character the scene places: pip and mo" }]);
   }
   assert.deepEqual((await issuesOf(["scene say: Hello."])).map((i) => i.message), ['"scene" is neither the narrator nor a character with a voice']);
@@ -684,6 +685,108 @@ test("the check refuses a change of background by anybody else, one with no name
   assert.match((await issuesOf(["scene background to=night from=meadow"]))[0]!.message, /^background: Unrecognized key: "from"$/);
   assert.deepEqual((await issuesOf(["scene background to=night: Night falls."])).map((i) => i.message), ["background takes no words after a colon: only say does"]);
   assert.deepEqual((await issuesOf(["in order:", "  under:", "    scene background to=night", "  narrator say: It is late."])).map((i) => [i.line, i.also]), [[8, [7]]]);
+});
+
+test("a feel is worked out as what the face felt and feels, each emotion over 0 with its weight, in the order written; a scene begins with none", async () => {
+  assert.deepEqual(await acted(["pip feel joy=0.6 suspicion=0.8", "mo feel joy=1", "pip feel sadness=50% joy=0", "pip feel", "mo feel surprise=0.3 joy=1"]), [
+    ["feel", { from: {}, to: { joy: 0.6, suspicion: 0.8 } }, 0.5],
+    ["feel", { from: {}, to: { joy: 1 } }, 0.5],
+    // What a row leaves out, or gives 0, the face does not feel.
+    ["feel", { from: { joy: 0.6, suspicion: 0.8 }, to: { sadness: 0.5 } }, 0.5],
+    ["feel", { from: { sadness: 0.5 }, to: {} }, 0.5],
+    // In the list's order, whatever the row's.
+    ["feel", { from: { joy: 1 }, to: { joy: 1, surprise: 0.3 } }, 0.5],
+  ]);
+  // In two blocks at once, one character's are still one after another, as they are written.
+  assert.deepEqual((await acted(["together:", "  in order:", "    pip feel fear=1", "    mo say: Boo.", "    pip feel", "  pip say: Oh!", "  & mo feel joy=0.4"])).map(([, values]) => values), [
+    { from: {}, to: { fear: 1 } },
+    { from: { fear: 1 }, to: {} },
+    { from: {}, to: { joy: 0.4 } },
+  ]);
+  // Set on a level, as any action's value: every feel of Mo's in the scene is a little shy.
+  assert.deepEqual((await acted(["mo feel", "mo feel joy=0.5", "pip feel"], ["values: { mo.shyness: 0.4 }", ...SCENE])).map(([, values]) => values), [
+    { from: {}, to: { shyness: 0.4 } },
+    { from: { shyness: 0.4 }, to: { joy: 0.5, shyness: 0.4 } },
+    { from: {}, to: {} },
+  ]);
+  // A new scene begins with every face feeling nothing.
+  const two = await check(["scenes:", ...[1, 2].flatMap(() => [...SCENE.slice(1), "      pip feel joy=1"]), ""].join("\n"));
+  assert.ok("scenes" in two);
+  assert.deepEqual(two.scenes.map((one) => linesIn(one.items).map((line) => "values" in line && line.values)), Array(2).fill([{ from: {}, to: { joy: 1 } }]));
+});
+
+test("a feel takes its own 0.5 s, or is fitted to the words it is joined to, at most twice that; it lasts all of a line given its length, and is at once given a tenth of a second", async () => {
+  const rows = ["pip feel joy=0.5", "narrator say: One second.", "& mo feel joy=0.5", "pip say: Six seconds.", "& mo feel sadness=0.5", "[a] pip say: Six seconds more.", "& mo feel joy=0.9 takes=a.length", "mo feel surprise=1 takes=0.1s"];
+  const compiled = await compiledOf([...SCENE, ...rows.map((row) => `      ${row}`), ""].join("\n"), [voiced("a.wav", 1), voiced("b.wav", 6), voiced("c.wav", 6)]);
+  // After the lead, 18 frames, its own 15; the words a pause, 12 frames, after it, and the feel as long as they are. A
+  // feel joined to 6 s of words is fitted to at most 30 frames; given the length of line a, it lasts all of its 180.
+  assert.deepEqual(compiled.scenes[0]!.lines.map((line) => [line.line, line.action, line.from, line.frames]), [
+    [6, "feel", 18, 15],
+    [7, "say", 45, 30],
+    [8, "feel", 45, 30],
+    [9, "say", 87, 180],
+    [10, "feel", 87, 30],
+    [11, "say", 279, 180],
+    [12, "feel", 279, 180],
+    [13, "feel", 471, 3],
+  ]);
+  assert.deepEqual(compiled.scenes[0]!.lines.at(-1), { line: 13, who: "mo", action: "feel", from: 471, frames: 3, values: { from: { joy: 0.9 }, to: { surprise: 1 } } });
+});
+
+test("the check refuses a feel that names no emotion of the list, or a weight outside 0 to 1, with the list, each with its line and the action's example", async () => {
+  const feel = async (rows: string[], scene = SCENE) => (await issuesOf(rows, scene)).map(({ line, also, message, hint }) => [line, also, message, hint]);
+  const list = "they are joy, sadness, anger, fear, surprise, disgust, suspicion and shyness";
+  const as = "as in: pip feel joy=0.6 suspicion=0.8";
+  assert.deepEqual(await feel(["pip feel happiness=1"]), [[6, undefined, `feel: "happiness" is no emotion a face shows: ${list}`, as]]);
+  assert.deepEqual(await feel(["pip feel joyy=1 fear=0.5"]), [[6, undefined, `feel: "joyy" is no emotion a face shows: ${list}: did you mean joy?`, as]]);
+  assert.deepEqual(await feel(["pip feel glad=1 calm=1"]), [[6, undefined, `feel: "glad" and "calm" are no emotion a face shows: ${list}`, as]]);
+  const weight = "a feeling's weight is from 0, none, to 1, as strong as it gets";
+  for (const [given, shown] of [["1.5", "1.5"], ["-0.2", "-0.2"], ["150%", "1.5"], ["lots", "lots"]]) {
+    assert.deepEqual(await feel([`pip feel joy=${given}`]), [[6, undefined, `feel, joy=${shown}: ${weight}`, as]], given);
+  }
+  // Set on a level, it is said where it is read, with the line that sets it: the cartoon's, which comes first.
+  assert.deepEqual(await feel(["pip feel", "mo feel"], ["values: { fear: 2 }", ...SCENE]), [
+    [7, [1], `feel, fear=2: ${weight}`, as],
+    [8, [1], `feel, fear=2: ${weight}`, as],
+  ]);
+  // A feel is a character's, as any action is (above): one by the narrator, the scene or one the scene does not place is refused.
+  assert.deepEqual((await feel(["narrator feel joy=1"])).map(([line, , message]) => [line, message]), [[6, "the narrator is nobody on the stage: only a character feels"]]);
+});
+
+const near = (value: number, wanted: number, what = "the value") => assert.ok(Math.abs(value - wanted) < 1e-9, `${what} is ${value}, not ${wanted}`);
+/** A scene in the kitchen: Pip on the left, and Maya on the right, facing Pip. */
+const KITCHEN = ["scenes:", "  - background: kitchen", "    places: { pip: left, maya: right }", "    faces: { maya: left }", "    script: |"];
+
+test("Maya's smile grows from none to joy 0.9 over all of Pip's 6 s line, and holds after it; then it changes again, to joy with suspicion", async () => {
+  const rows = ["[news] pip say: The little bird came back, and now there are three eggs in its nest.", "& maya feel joy=0.9 takes=news.length", "maya say: Three eggs!", "maya feel joy=0.6 suspicion=0.8", "maya say: Are you sure?"];
+  const text = [...KITCHEN, ...rows.map((row) => `      ${row}`), ""].join("\n");
+  const voices = [voiced("a.wav", 6), voiced("b.wav", 1), voiced("c.wav", 1.5)];
+  const compiled = await compiledOf(text, voices);
+  assert.deepEqual(compiled.scenes[0]!.lines.map((line) => [line.action, line.from, line.frames]), [["say", 18, 180], ["feel", 18, 180], ["say", 210, 30], ["feel", 252, 15], ["say", 279, 45]]);
+  const feels = Array.from({ length: compiled.frames }, (_, frame) => stagingOf(compiled, frame).characters.find(({ name }) => name === "maya")!.feels);
+  // Before her face is changed, Maya has no feelings at all, and Pip has none all through.
+  assert.deepEqual(new Set(feels.slice(0, 18)), new Set([undefined]));
+  assert.ok(Array.from({ length: compiled.frames }, (_, frame) => stagingOf(compiled, frame).characters[0]!).every((pip) => pip.name === "pip" && !("feels" in pip)));
+  // All through Pip's line her joy grows, a little in every frame, slowly at both ends: half-way in its middle.
+  assert.deepEqual(feels[18], {});
+  for (let frame = 19; frame <= 198; frame++) assert.ok(feels[frame]!.joy! > (feels[frame - 1]!.joy ?? 0), `frame ${frame}`);
+  near(feels[108]!.joy!, 0.45, "half-way");
+  assert.ok(feels[27]!.joy! < 0.05 && feels[189]!.joy! > 0.85, "slow at both ends");
+  // From the end of Pip's line it holds, while she talks too, until the next feel.
+  for (let frame = 198; frame <= 252; frame++) assert.deepEqual(feels[frame], { joy: 0.9 }, `frame ${frame}`);
+  // Then, in half a second, it goes from joy alone to joy with suspicion, and stays so to the end.
+  for (let frame = 253; frame <= 267; frame++) assert.ok(feels[frame]!.joy! < feels[frame - 1]!.joy! && feels[frame]!.suspicion! > (feels[frame - 1]!.suspicion ?? 0), `frame ${frame}`);
+  for (let frame = 267; frame < compiled.frames; frame++) assert.deepEqual(feels[frame], { joy: 0.6, suspicion: 0.8 }, `frame ${frame}`);
+
+  // In the picture: the frames before any feel are drawn as if there were none, and Maya's face moves in nearly every frame of the line.
+  const drawn = pictures(compiled);
+  const plain = pictures(await compiledOf([...KITCHEN, ...rows.filter((row) => !row.includes(" feel ")).map((row) => `      ${row}`), ""].join("\n"), voices));
+  assert.deepEqual(drawn.slice(0, 19), plain.slice(0, 19));
+  assert.ok(new Set(drawn.slice(19, 199)).size > 150, "it grows all through the line");
+  // The page has the picture as text, and draws a frame by itself, any of them first.
+  const page = JSON.parse(JSON.stringify(pictureOf(compiled))) as ReturnType<typeof pictureOf>;
+  const draw = plugin.script.draw(library);
+  for (let frame = compiled.frames - 1; frame >= 0; frame--) assert.equal(draw(shownAt(page, frame), size), drawn[frame], `frame ${frame}`);
 });
 
 test("the check follows who stands where: a walk by someone the scene does not place, to its own mark, or to another's", async () => {
@@ -1016,7 +1119,7 @@ test("each construction is described, and its example is one of it", async () =>
 });
 
 test("each action is described, and its example is a line of a script that passes its schema", async () => {
-  assert.deepEqual(Object.keys(plugin.script.actions), ["walk", "jump", "turn", "look-at", "wave", "point", "stand", "background"]);
+  assert.deepEqual(Object.keys(plugin.script.actions), ["walk", "jump", "turn", "look-at", "wave", "point", "stand", "feel", "background"]);
   for (const [name, { description, example, values }] of Object.entries(plugin.script.actions)) {
     for (const [language, text] of Object.entries(description)) assert.ok(text.length > 20, `${name} says what it does, in ${language}`);
     const read = readScript(example);

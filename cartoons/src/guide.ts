@@ -31,7 +31,7 @@ A background the library lacks is drawn under library: backgrounds:, when no bac
  * example compiles against library.yaml (script.test.ts).
  */
 export const SCRIPT_GUIDE = `
-A cartoon is drawn on one stage, 1920 by 1080 pixels, with characters made of flat rectangles and ellipses. They stand on the ground in front of a background, which can change, as a cut; they walk, turn round, look at one another, hop, wave, point, blink and talk, several of them at once where the story has it so, and one of them several things at once. A cartoon has no props, no faces that change, and nobody who sits, lies down, climbs, flies or swims: what the story has besides, the narrator says in a few words, or it is left out. Never invent a key, a mark or an action: the tool refuses it.
+A cartoon is drawn on one stage, 1920 by 1080 pixels, with characters made of flat rectangles and ellipses. They stand on the ground in front of a background, which can change, as a cut; they walk, turn round, look at one another, hop, wave, point, blink and talk, and their faces show what they feel, several of them at once where the story has it so, and one of them several things at once. A cartoon has no props, and nobody who sits, lies down, climbs, flies or swims: what the story has besides, the narrator says in a few words, or it is left out. Never invent a key, a mark or an action: the tool refuses it.
 
 ### An episode
 
@@ -57,6 +57,7 @@ scenes:
           mo say: Hush, I want to hear.
       together:
         mo jump times=2
+        mo feel joy=0.8
         mo say: We can skate!
         pip turn @ block.start + 1s
         pip point @ prev.end
@@ -102,8 +103,8 @@ scenes:
 
 ### Several things at once
 
-- A character's place, its hop, its facing, its arm and its voice are channels: it walks, hops, turns, waves and talks at once, and each is a row of its own, joined by & or in a together.
-- Only a walk is fitted to words. A jump, a turn and the arm keep their own pace: join them to the words they go with.
+- A character's place, its hop, its facing, its arm, its face and its voice are channels: it walks, hops, turns, waves, feels and talks at once, and each is a row of its own, joined by & or in a together.
+- Only a walk and a feel are fitted to words. A jump, a turn and the arm keep their own pace: join them to the words they go with.
 - Who does something a little later begins by a moment: @ block.start + 1s, or at a word, @ hello.word(news).
 - A wave or a point goes on until the character's arm does something else, through the rows after it. Put it back with stand when its moment is over, or a wave goes on waving; a new scene begins with everyone's arm hanging.
 - A point goes straight ahead, so the pointer faces what it points at. It and a wave need the character's arm.
@@ -119,7 +120,7 @@ scenes:
 - Keep a line to about 45 characters: a longer one is a caption of two rows, and its upper row covers the characters' feet.
 - What a character says in the story, it says: write reported speech as the words themselves.
 - People who talk over each other are drawn so, and heard so, and two of them have a caption each at once. Keep it for what the story has at once: a chorus, someone breaking in, talk over a radio, a crowd under two who talk.
-- The narrator says what nobody says and the picture cannot show: where we are, who somebody is, what somebody feels, time passing.
+- The narrator says what nobody says and the picture cannot show: where we are, who somebody is, what somebody thinks, time passing.
 - Write for the ear: plain words, no brackets, no stage directions. The line is also the caption.
 
 ${DRAWING}`;

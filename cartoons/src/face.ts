@@ -144,6 +144,23 @@ const strength = (weight: number | undefined) => Math.min(1, Math.max(0, weight 
 /** Whether a set has any feeling in it: one that has none draws the character as the library does. */
 export const feelsAny = (feels: Feelings | undefined) => !!feels && EMOTIONS.some((emotion) => strength(feels[emotion]) > 0);
 
+/** A set as a script's check gives it: the emotions it feels, in the list's order, each with its weight over 0. */
+export const felt = (feels: Feelings): Feelings => Object.fromEntries(EMOTIONS.flatMap((emotion) => (strength(feels[emotion]) > 0 ? [[emotion, strength(feels[emotion])]] : [])));
+
+/**
+ * A set on its way from one to another, `p` of the way (0 to 1): each emotion's weight goes from the one
+ * to the other, and the face is worked out from the weights as any mix's. So a smile grown slowly passes
+ * through every strength of it, and its middle is a face (docs/facial-emotions.md, 9.6).
+ */
+export function feelsBetween(from: Feelings, to: Feelings, p: number): Feelings {
+  const between: Feelings = {};
+  for (const emotion of EMOTIONS) {
+    const weight = strength(from[emotion]) * (1 - p) + strength(to[emotion]) * p;
+    if (weight > 0) between[emotion] = weight;
+  }
+  return between;
+}
+
 /**
  * The face of a set of emotions. Each feature is shared out within its region by the emotions' claims
  * there, each its strength times its claim, cubed; then each pair's correction is added, and every

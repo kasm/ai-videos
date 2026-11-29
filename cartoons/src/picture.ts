@@ -3,7 +3,7 @@
 // same frame is the same text, and the same pixels. The script names actions; how each looks (the
 // numbers below) is the plugin's.
 import type { Library as LibraryFile, Shown, ShownAction } from "ai-videos/plugin";
-import { eyesSvg, faceOf, feelsAny, mouthSvg, type Feelings } from "./face.ts";
+import { eyesSvg, faceOf, feelsAny, feelsBetween, mouthSvg, type Feelings } from "./face.ts";
 import { ARM, PACE, STAGE, readLibrary, type Library, type Pose } from "./library.ts";
 import type { Did, Setting } from "./script.ts";
 
@@ -166,9 +166,10 @@ function placeIn(actions: Acted[], who: string, begins: Point, ago: number): Poi
  * What a frame of a compiled scenario shows (the tool's AGENTS.md, "A script"), as a staging: the
  * scene's characters as it begins, and then as their actions have them by now, each on its own channel,
  * whose actions are one after another: where a walk has it, how far round a turn or a look, how high a
- * jump over that, and where its arm is. Places depend on no facing, so they come first: a look goes by
- * where the two are, or were as it ended. The background is the last one it has changed to, or the one it
- * begins with.
+ * jump over that, where its arm is, and what its face feels: each emotion's weight on its way from the
+ * set before to the new one, slow at both ends. Places depend on no facing, so they come first: a look
+ * goes by where the two are, or were as it ended. The background is the last one it has changed to, or
+ * the one it begins with.
  */
 export function scriptStaging(library: Library, shown: Shown): Staging {
   const { background, characters } = shown.setting as unknown as Setting;
@@ -176,7 +177,7 @@ export function scriptStaging(library: Library, shown: Shown): Staging {
   const actions = shown.actions as unknown as Acted[];
   let backdrop = background;
   const placeOf = (who: string, ago = 0) => placeIn(actions, who, characters[who]!.at, ago);
-  const cast = new Map(Object.entries(characters).map(([name, { facing }]) => [name, { at: placeOf(name), facing: facing as number, high: 0, arm: armAt("stand", time) }]));
+  const cast = new Map(Object.entries(characters).map(([name, { facing }]) => [name, { at: placeOf(name), facing: facing as number, high: 0, arm: armAt("stand", time), feels: undefined as Feelings | undefined }]));
   for (const did of actions) {
     const { who, progress, into, length } = did;
     if (did.action === "background") {
@@ -191,11 +192,13 @@ export function scriptStaging(library: Library, shown: Shown): Staging {
       const ago = Math.max(0, into - length);
       one.facing = lookAt(one.facing, placeOf(target, ago)[0] - placeOf(who, ago)[0], Math.max(1, Math.min(PASS, apart)), did);
     } else if (did.action === "jump") one.high = hopAt(did.values.times, progress);
+    else if (did.action === "feel") one.feels = feelsBetween(did.values.from, did.values.to, ease(progress));
     else one.arm = armBetween(did.values.from, did.values.to, progress, time);
   }
   return {
     background: backgroundOf(library, backdrop),
-    characters: [...cast].map(([name, { at: [x, y], facing, high, arm }]) => ({ name, at: [x, y - high], facing: thin(facing), arm, eyes: eyesAt(name, time) })),
+    // Who has felt nothing yet has no feelings at all, and is the actor it was before faces felt.
+    characters: [...cast].map(([name, { at: [x, y], facing, high, arm, feels }]) => ({ name, at: [x, y - high], facing: thin(facing), arm, eyes: eyesAt(name, time), ...(feels ? { feels } : {}) })),
   };
 }
 

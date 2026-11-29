@@ -10,8 +10,17 @@
   typecheck` in both; each of the 22 videos in `cartoons/videos/` drew
   every frame's SVG as before, hashed as `make` hashes them, and `make
   videos/hello.yaml` wrote its `.svgs` as before. The user accepted the
-  list and the look on `cartoons/out/faces.html` that day. **Next:
-  step 2.**
+  list and the look on `cartoons/out/faces.html` that day.
+- The user's picks, 2026-11-29: "at once" is `takes=0.1s` (the tool
+  refuses `takes=0`), and a refused name or weight has the list in its
+  message, the tool's hint being the action's example.
+- Step 2 done 2026-11-29. Checked by `npm test` (84 pass in
+  `cartoons/`, 403 here) and `npm run typecheck` in both; each of the 22
+  other videos in `cartoons/videos/`, `make --fit` again, wrote the same
+  `compiled.json` and drew every frame's SVG as before, hashed as `make`
+  hashes them; `faces.yaml`'s page drew its 873 frames as the video's
+  `.svgs`. The user watched both and accepted them that day. **Next:
+  step 3.**
 
 
 ## Goal

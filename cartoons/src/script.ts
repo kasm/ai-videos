@@ -5,6 +5,7 @@
 // checks what each action takes, and lays them in time; picture.ts draws what the check gives.
 import { NARRATOR, listed, nearest, type Action, type ActionLine, type Issue, type Library as LibraryFile, type SceneActions, type SceneChecked } from "ai-videos/plugin";
 import { z } from "zod";
+import { EMOTIONS, felt, type Emotion, type Feelings } from "./face.ts";
 import { NEAR, place, stageOf } from "./places.ts";
 import { ARM, GROUND, MARKS, PACE, SCENE, name, readLibrary, type Pose } from "./library.ts";
 
@@ -25,10 +26,23 @@ const marks = Object.keys(MARKS).join(", ");
 /** What happens at once has no length of its own, and the least there is: a frame. */
 const AT_ONCE = 0.001;
 
+/** The emotions a face shows, as a line names them. */
+const emotions = (and: string) => listed(EMOTIONS.map((emotion) => `\`${emotion}\``), and);
+
+/** How strongly a face feels an emotion: what a weight may be. */
+const WEIGHT = "a feeling's weight is from 0, none, to 1, as strong as it gets";
+const weight = z.number({ error: WEIGHT }).min(0, WEIGHT).max(1, WEIGHT).optional();
+
+/** What a feel says of a name that is no emotion: the list, and the nearest. */
+function noEmotion(names: string[]): string {
+  const near = names.length === 1 ? nearest(names[0]!, [...EMOTIONS]) : undefined;
+  return `${listed(names.map((one) => `"${one}"`))} ${names.length > 1 ? "are" : "is"} no emotion a face shows: they are ${listed([...EMOTIONS])}${near ? `: did you mean ${near}?` : ""}`;
+}
+
 /**
  * What a line of a script may do, besides the tool's `say`, each described once: what it does, a
  * line that uses it, the values it takes, the channel of the character it keeps busy, and whether it
- * is fitted to words, or open. All but `background` are a character's. The tool's check and the guide
+ * is fitted to words (a walk and a feel), or open. All but `background` are a character's. The tool's check and the guide
  * come from these. Each is described in English, Ukrainian and Russian, as the guide is (guide.ts).
  */
 export const ACTIONS = {
@@ -89,6 +103,19 @@ export const ACTIONS = {
     uk: "Персонаж знову опускає руку, як у всіх на початку сцени.",
     ru: "Персонаж снова опускает руку, как у всех в начале сцены.",
   }),
+  feel: {
+    description: {
+      en: `The character's face shows what it feels: each emotion the row names, at its weight, from 0, none, to 1, as strong as it gets. The emotions are ${emotions("and")}, and several make one face: \`joy=0.6 suspicion=0.8\` is glad and doubtful at once. What the row leaves out, the character does not feel, so \`pip feel\` alone is a face that feels nothing, as everyone's does when a scene begins. The face changes from how it was in ${PACE.feel} seconds, or, joined to words, as long as they last, within reason; and it stays so until another feel changes it. Over the whole of a line labelled a: \`takes=a.length\`; at once: \`takes=0.1s\`.`,
+      uk: `Обличчя персонажа показує, що він відчуває: кожну емоцію, яку називає рядок, з її вагою, від 0 (немає) до 1 (найсильніше). Емоції — ${emotions("і")}, і кілька разом дають одне обличчя: \`joy=0.6 suspicion=0.8\` — радий і недовірливий водночас. Чого рядок не називає, того персонаж не відчуває, тож \`pip feel\` без нічого — обличчя, що нічого не відчуває, як у всіх на початку сцени. Обличчя змінюється з того, яким було, за ${PACE.feel} с, а приєднане до слів — поки ті тривають, у розумних межах; і лишається таким, доки інший \`feel\` не змінить його. Протягом усього рядка з міткою a: \`takes=a.length\`; одразу: \`takes=0.1s\`.`,
+      ru: `Лицо персонажа показывает, что он чувствует: каждую эмоцию, которую называет строка, с её весом, от 0 (нет) до 1 (сильнее некуда). Эмоции — ${emotions("и")}, и несколько вместе дают одно лицо: \`joy=0.6 suspicion=0.8\` — рад и недоверчив сразу. Чего строка не называет, того персонаж не чувствует, так что \`pip feel\` без ничего — лицо, которое ничего не чувствует, как у всех в начале сцены. Лицо меняется с того, каким было, за ${PACE.feel} с, а присоединённое к словам — пока те длятся, в разумных пределах; и остаётся таким, пока другой \`feel\` его не изменит. На всю строку с меткой a: \`takes=a.length\`; сразу: \`takes=0.1s\`.`,
+    },
+    example: "pip feel joy=0.6 suspicion=0.8",
+    values: z.strictObject(Object.fromEntries(EMOTIONS.map((emotion) => [emotion, weight])) as Record<Emotion, typeof weight>, {
+      error: (issue) => (issue.code === "unrecognized_keys" ? noEmotion(issue.keys) : undefined),
+    }),
+    channels: ["face"],
+    fits: true,
+  },
   background: {
     description: {
       en: `The background changes to \`to\`, another of the library's, at once as the row begins, and stays so until a row changes it again. Everyone stays where they are, and goes on with what they do. Nobody does it, so its row is the \`${SCENE}\`'s, which does nothing else.`,
@@ -126,6 +153,8 @@ export type Did =
   | { action: "look-at"; values: { target: string; apart: number } }
   /** The pose its arm was in, and is in then. */
   | { action: Pose; values: { from: Pose; to: Pose } }
+  /** What its face felt, and feels then: each emotion over 0, with its weight. */
+  | { action: "feel"; values: { from: Feelings; to: Feelings } }
   /** The background from its first frame on: the scene's line, and no character's. */
   | { action: "background"; values: { to: string } };
 
@@ -155,7 +184,8 @@ const has = (what: string, names: string[], meant: string) => {
  * The script's check: every name found in the library, and the scenes worked out. A scene's setting
  * is its background and each character it places, at its point and facing 1 (right, as drawn) or -1.
  * An action is worked out from where, and how, the lines above on its channel left the character: a
- * walk is its way, from point to point, an arm's action the pose it was in and is in. A turn and a look
+ * walk is its way, from point to point, an arm's action the pose it was in and is in, a feel what the face
+ * felt and feels, each emotion over 0 with its weight (a scene begins with none). A turn and a look
  * are not: which way a look leaves a character is where the other is as it ends, which the voices may say.
  * Its own length is the scenario's pace (PACE), and a look has none. A change of background is another
  * than the one there by then, and the least there is long (AT_ONCE). Every mistake comes with its line
@@ -189,6 +219,8 @@ export function checkScript(scenes: SceneActions[], library: LibraryFile | undef
     const stage = stageOf(scene.line, places, { characters }, issue);
     const begins = Object.fromEntries([...stage.begins].map(([who, x]) => [who, { at: [x, GROUND] as Point, facing: faces[who] === "left" ? -1 : 1 } as const]));
     const poses = new Map<string, Pose>();
+    /** What each character's face feels by now: nothing, as the scene begins. */
+    const feelings = new Map<string, Feelings>();
     /** The background by now, and the line that has it so. */
     let backdrop = { name: background, line: scene.line };
     /** Says it of one who is no character of the scene. */
@@ -221,6 +253,11 @@ export function checkScript(scenes: SceneActions[], library: LibraryFile | undef
         if (drawn(line, to) && to === backdrop.name) issue(line, `the background is ${to} already`, "change it to another, or leave the line out", [backdrop.line]);
         else backdrop = { name: to, line };
         return { values: { to }, length: AT_ONCE };
+      }
+      if (action === "feel") {
+        const [from, to] = [feelings.get(who) ?? {}, felt(values as Feelings)];
+        feelings.set(who, to);
+        return { values: { from, to }, length: PACE.feel };
       }
       const [from, to] = [poses.get(who) ?? "stand", action as Pose];
       // Standing needs no arm; a wave or a point with none would show nothing.
