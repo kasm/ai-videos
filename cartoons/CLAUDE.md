@@ -43,8 +43,9 @@ the tool's projects, and a session for it is opened in the repo's root.
     script, which is all of it: a cartoon is a script alone.
   - `guide.ts`: the plugin's part of the guide to a script (`SCRIPT_GUIDE`),
     which is the format in the tool's prompt for a web chat: what a cartoon
-    can show, a whole file as an example, how to tell a story in it, and how
-    to draw a new character or background (`DRAWING`). A web chat reads it
+    can show, a whole file as an example, how to tell a story in it, how its
+    feelings become a `feel` and when a face changes slowly, and how to draw
+    a new character, its face too, or a background (`DRAWING`). A web chat reads it
     with no other file of this project, so it says all it needs; the tool
     adds how a script is written, the actions, `library.yaml` and the
     voices. It is in English; `guide-uk.ts` and `guide-ru.ts` say the same
@@ -65,6 +66,13 @@ the tool's projects, and a session for it is opened in the repo's root.
   - `picture.ts`: one frame's picture, as an SVG, from what the tool says
     the frame shows (`drawScript`): who stands where, facing which way,
     with the arm, the eyes and the mouth how.
+  - `face.ts`: a face that feels (How a cartoon is drawn, below): the
+    emotions (`EMOTIONS`), how each moves the face, how a set of them
+    makes one face (`faceOf`), a set on its way to another
+    (`feelsBetween`), and that face drawn on a character's eyes and mouth.
+    A script's `feel` sets it (The script, below).
+  - `faces.ts`: no part of the plugin, as it writes a file: the sheet of
+    faces (Running, below).
   - The rest is the tool's, the same for every plugin: reading the file and
     its script, laying its lines in time, what each frame shows, the SVG
     turned into pixels and the encoder.
@@ -75,6 +83,12 @@ Node 24. From this folder (from the repo's root, `cd cartoons` first, or
 give the tool the paths from there: `make cartoons/videos/<name>.yaml`):
 
 - `npm test`: the tests (`node --test`); `npm run typecheck`.
+- `npm run faces`: the sheet of faces, `out/faces.html`, to judge them by
+  eye: first every character side by side, each emotion at 1 and joy 0.6
+  with suspicion 0.8; then each (every one in the library, or those named
+  after `--`) with each emotion at 0.5 and 1, joy in five steps and sets of
+  two, each face still, blinking and talking, and each emotion on the
+  whole character, as big as a video shows it.
 - `npm run -s video -- story stories/<name>.md`: the three below in one
   command, by the clipboard, for the user in a terminal on Windows: the
   prompt copied for the chat, each answer the user copies added to
@@ -171,6 +185,47 @@ as the library draws it. Only the speaker's mouth moves: a line's track
 opens the mouth of the character who says it, and the narrator's opens
 none.
 
+A face shows what its character feels (`face.ts`; the research is the
+repo's `docs/facial-emotions.md`): a set of emotions from a fixed list
+(`EMOTIONS`: joy, sadness, anger, fear, surprise, disgust, suspicion,
+shyness), each 0 to 1. A face is a few numbers, its features: each brow's
+height and slant, each eye's upper and lower lid, the gaze, the mouth's
+curve, width, skew and opening, a blush (`FEATURES`). Each emotion moves
+some of them, each coming in over its own stretch of the emotion's
+strength, so a faint smile is the mouth alone (`LOOKS`). Where several
+move one region (the brows, the lids, the gaze, the mouth, the cheeks),
+each has a share by how strongly it claims it, its strength times its
+claim, cubed: so joy with sadness has sad brows over a smile, not a flat
+mouth, and fear with surprise does not go past either. A pair that still
+looks wrong has a correction of its own (`PAIRS`). The plugin draws it
+from the eyes and the mouth the library has, and nothing else:
+
+- a brow above each eye, in the pupil's colour, which shows only as the
+  face moves it: with no feeling, and in joy, there is none. On a face
+  nearly as dark as the pupils (Mole's) it is lighter, halfway from the
+  face's colour to white;
+- the lids cut the eye's white, with a line at each lid's edge, and are
+  the face's colour: the last shape drawn before the eyes that covers the
+  whole of an eye (the body, Bramble's face), so a stripe that only
+  crosses the eye (Badger's) does not show through them. A blink squashes
+  the eye between its lids, so narrowed eyes close further;
+- the pupils move with the gaze, never further out than they are drawn;
+- the mouth is drawn as a curve, the library's ellipse when at rest, and
+  the voice opens it from where the face has it;
+- a blush under each eye.
+
+With no feeling the character is drawn as before, frame for frame. Every
+character in the library shows each emotion so. A character whose eyes
+are not white ellipses each with a pupil, or whose mouth is not one
+ellipse, shows no feeling there.
+
+A face changes as a script's `feel` says (The script, below): each
+emotion's weight goes from the set before to the new one, slow at both
+ends (`ease`), and every frame's face is worked out from the weights
+as any mix's. So a smile grown over a line passes through each of its
+strengths, and the middle of a change is a mix of the two sets. A scene
+begins with every face feeling nothing.
+
 ## Voices
 
 Each speaker has a voice of its own. The narrator's is `package.json`'s
@@ -245,7 +300,10 @@ the talk over them, its pauses all of one named value, its second scene's
 places worked out from others, and in its third, several who act at once,
 one who walks, waves and talks, two who look at it all the way past them,
 and a background that changes at a word; and a tune under all three
-scenes, a jingle the news waits for and a rustle at a word. `make` checks
+scenes, a jingle the news waits for and a rustle at a word.
+`videos/faces.yaml` has faces that change in each way there is: a smile
+grown all through another's line, two feelings at once, a face at its own
+pace, at once at a word, fitted to words, and back to none. `make` checks
 and compiles it (`.cache/<name>/compiled.json`; `--fit` stops there), and
 makes the video and the page from that and the library's drawings. The
 tool keeps its own keys (`use`, the settings a cartoon may give over the
@@ -276,7 +334,7 @@ scenes:
   (`faces: { mo: left }`; the others face right, as drawn), its `script`,
   and the tool's `values`. Every other key is refused. Scenes follow each
   other in one clip, and each begins anew: its own places, everyone facing
-  as it says, every arm hanging.
+  as it says, every arm hanging, every face feeling nothing.
 - **A line** is the tool's: who, the action, its values, and after a
   colon the words. `say` is the tool's action; `narrator` is nobody on
   the stage, and a name the file's `cast:` gives a voice (a radio) is
@@ -289,12 +347,12 @@ scenes:
   words lasts as long as they do, at most twice as fast as its own pace
   and at least half (`timing.moves`), if it is given no length of its
   own; in an `ending together:` it keeps its own pace, and the words
-  wait. No other action is fitted: a hop, a turn and an arm keep their
-  pace, and a look goes on to the end of its block. An action is never under
-  the rest.
+  wait. A feel is fitted as a walk is. No other action is: a hop, a turn
+  and an arm keep their pace, and a look goes on to the end of its block.
+  An action is never under the rest.
 - **The actions** (`ACTIONS`, `script.ts`), each on one channel of its
   character, which does one thing at a time (its voice is the tool's). So
-  one character walks, hops, turns, waves and talks at once, each a row of
+  one character walks, hops, turns, waves, feels and talks at once, each a row of
   its own; two on one channel that would begin at once are refused. All
   are refused for a character the scene does not place.
   - `walk to=<place>`, on `place`: the character goes from where the lines
@@ -315,6 +373,17 @@ scenes:
     there, and stays so until another of the three, through the lines after
     it; a scene begins with every arm hanging. `wave` and `point` need the
     character's `arm`.
+  - `feel joy=0.6 suspicion=0.8`, on `face`: what the face feels from then
+    on, each emotion of `EMOTIONS` the row names at its weight, 0 to 1
+    (`60%` is 0.6); what it leaves out is 0, so `pip feel` alone feels
+    nothing (How a cartoon is drawn, above). The face eases there from how
+    the lines above on `face` left it, in `PACE.feel`; joined to words, it is
+    fitted to them as a walk is, so 0.25 to 1 s; with `takes=a.length`, all
+    through line `a`; with `takes=0.1s`, at once, its middle unseen (the
+    tool refuses `takes=0`). A name off the list, or a weight outside 0 to
+    1, is refused by the action's schema, the list in the message. A
+    character whose eyes and mouth show no feeling is not refused: it is
+    drawn as before.
 - **`scene background to=night`** changes the background: at once, as its
   row begins, until another such row of the scene. Everyone stays where
   they are, and goes on with what they do.
@@ -407,7 +476,8 @@ scenes:
   language (Running, above; the tool's `AGENTS.md`, "prompt"), and `import` checks
   each episode as `check` does. The tests compile each language's example
   against the library, and find the three the same cartoon: the same rows,
-  only the words and the voices in their language.
+  only the words and the voices in their language, Mo's face growing glad
+  all through the radio's line, and a set of two.
 
 ## The library
 
@@ -454,11 +524,12 @@ sounds:
   so `[0, -170]` is 170 pixels above the ground. Draw a character
   **facing right**: a turn mirrors it. Three names mean something to the
   plugin:
-  - `mouth` is the part that talks: draw it closed, as a flat shape, with
-    room under it for the jaw to drop (about 0.9 of its width). On a
-    character with no `mouth` part nothing opens.
-  - `eyes` is the part that blinks, by itself. With no `eyes` part
-    nothing blinks.
+  - `mouth` is the part that talks: draw it closed, as a flat ellipse,
+    with room under it for the jaw to drop (about 0.9 of its width). A
+    face curves it. On a character with no `mouth` part nothing opens.
+  - `eyes` is the part that blinks, by itself: a white ellipse for each
+    eye, then a pupil ellipse in each, which a face's brows and lids are
+    drawn on. With no `eyes` part nothing blinks.
   - `arm` is the part that waves and points: draw it hanging straight
     down, on the character's front side (its right, as drawn), after the
     body so it is drawn over it. A character with an `arm` has a

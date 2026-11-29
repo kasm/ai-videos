@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkScenario as checkScript, compile, pictureOf, readScript, shownAt, type CompiledPicture, type Shown, type ShownAction } from "ai-videos/plugin";
+import type { Feelings } from "./face.ts";
 import { readLibrary } from "./library.ts";
-import { drawScript, scriptStaging, type Actor, type Staging } from "./picture.ts";
+import { characterSvg, drawScript, scriptStaging, type Actor, type Staging } from "./picture.ts";
 import plugin from "./plugin.ts";
 
 // How each action looks, drawn from what a frame shows (the tool's `Shown`), written here by hand: how
@@ -228,6 +229,39 @@ test("a change of background shows from its row on in its scene, and everyone st
   assert.equal(staging(shown(day, [dark])).background.fill, "#101030");
   assert.deepEqual(bo([dark]).at, bo([]).at);
   assert.ok(boSvg([dark]).includes('<rect width="1920" height="1080" fill="#101030"/>'));
+});
+
+/** Pip's face on the meadow, `progress` through a feel from one set to another, and anything else begun before it. */
+const feeling = (from: Feelings, to: Feelings, progress: number, before: ShownAction[] = []) => shown(meadow, [...before, doing("pip", "feel", { from, to }, progress, 0.5 * progress, 0.5)]);
+const feelsIn = (frame: Shown) => staging(frame).characters[0]!.feels;
+
+test("a feel eases each emotion's weight from the set before to the new one, slow at both ends, and the face stays so after it", () => {
+  // Who has felt nothing yet has no feelings at all: the actor it was before faces felt.
+  assert.equal("feels" in staging(shown(meadow)).characters[0]!, false);
+  assert.deepEqual(feelsIn(feeling({}, { joy: 0.9 }, 0)), {});
+  near(feelsIn(feeling({}, { joy: 0.9 }, 0.25))!.joy!, 0.9 * (0.5 - 0.5 * Math.cos(Math.PI / 4)), "a quarter of the way, a little");
+  near(feelsIn(feeling({}, { joy: 0.9 }, 0.5))!.joy!, 0.45, "half-way, half");
+  assert.deepEqual(feelsIn(feeling({}, { joy: 0.9 }, 1)), { joy: 0.9 });
+  // A combined set: each weight on its way, the one that comes in and the one that changes.
+  const mixed = feelsIn(feeling({ joy: 0.9 }, { joy: 0.6, suspicion: 0.8 }, 0.5))!;
+  assert.deepEqual(Object.keys(mixed), ["joy", "suspicion"]);
+  near(mixed.joy!, 0.75, "joy");
+  near(mixed.suspicion!, 0.4, "suspicion");
+  // Changed twice: the face is the later feel's, from where the first left it, and the first's is over.
+  assert.deepEqual(feelsIn(feeling({ joy: 0.9 }, { sadness: 1 }, 1, [doing("pip", "feel", { from: {}, to: { joy: 0.9 } }, 1, 0.5, 0.5)])), { sadness: 1 });
+});
+
+test("the face drawn is the one of the weights on their way, and one that feels nothing again is drawn as before", () => {
+  const plain = svg(shown(meadow));
+  assert.equal(svg(feeling({}, { joy: 0.9 }, 0)), plain, "as a feel begins from nothing");
+  assert.equal(svg(feeling({ joy: 0.9 }, {}, 1)), plain, "once the feeling has gone");
+  // Half-way, Pip's mouth is the smile of joy at 0.45, and it is another at 0.9.
+  const half = characterSvg(library.characters.pip!, { name: "pip", at: [-250, 880], facing: 1, arm: 0, eyes: 1, feels: { joy: 0.45 } }, 0);
+  assert.ok(svg(feeling({}, { joy: 0.9 }, 0.5)).includes(half));
+  assert.notEqual(svg(feeling({}, { joy: 0.9 }, 1)), svg(feeling({}, { joy: 0.9 }, 0.5)));
+  // Mo's mouth is a rect, which shows no feeling: Mo is drawn as before whatever it feels.
+  const mo = setting("night", { mo: 960 });
+  assert.equal(svg(shown(mo, [doing("mo", "feel", { from: {}, to: { joy: 1 } }, 1)])), svg(shown(mo)));
 });
 
 /** How open the eyes of character `who` are in each frame of `seconds`, at 30 frames a second. */

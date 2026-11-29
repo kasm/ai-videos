@@ -2,9 +2,10 @@
 
 Simple 2D cartoons with talking characters, made by [ai-videos](../README.md) from one text file
 each. Characters are flat shapes that walk, turn, look at one another, jump, wave, point, blink and
-talk in front of a background, each in a voice of its own, with captions. Several of them act and talk
-at once: a chorus, someone who breaks in, talk over a radio, two who run off together. Music and
-sounds come from the library. There are no props and no changing faces: the narrator tells the rest.
+talk in front of a background, each in a voice of its own, with captions. Their faces show what they
+feel, several feelings at once, and change as the story goes. Several of them act and talk at once: a
+chorus, someone who breaks in, talk over a radio, two who run off together. Music and sounds come from
+the library. There are no props: the narrator tells the rest.
 
 First [set up the tool](../README.md#set-up). The commands below are typed in this folder; it needs
 no install of its own to make videos.
@@ -105,6 +106,7 @@ What a row may be:
 | `mo look-at target=pip` | Mo faces Pip wherever Pip goes, to the end of its block. |
 | `mo jump times=2` | Mo hops. |
 | `pip wave`, `pip point`, `pip stand` | Pip's arm, until it is changed. |
+| `pip feel joy=0.6 suspicion=0.8` | Pip's face, each emotion from 0 to 1, until it is changed: joined to words, as they are said; with `takes=a.length`, all through line `a`; with `takes=0.1s`, at once. |
 | `scene background to=night` | The background changes, as a cut. |
 | `tune loop`, `rustle play` | A sound of the library, again and again, or once. |
 | `together:`, `in order:`, `ending together:`, `under:` | A block: its rows, indented under it, begin at once, follow each other, end at once, or go on under the rest and are cut where it ends. |
@@ -112,7 +114,7 @@ What a row may be:
 | `… @ a.word(jump)` | The row begins at a moment of the one labelled `[a]`: its start, its end, a share of it, or a word. |
 | `… speed=slow`, `takes=2s`, `volume=-6dB` | A value: how fast, how long, how loud. Set under `values:` on a scene or the file, it holds for all in it. |
 
-A character does one thing at a time with its voice, its place, its facing, its arm and its hops, and
+A character does one thing at a time with its voice, its place, its facing, its arm, its hops and its face, and
 two characters never stand on one spot. The full format is in [CLAUDE.md](CLAUDE.md#the-script) and
 the tool's [AGENTS.md](../AGENTS.md#a-script), and these show it in use:
 
@@ -121,6 +123,8 @@ the tool's [AGENTS.md](../AGENTS.md#a-script), and these show it in use:
 - [sundown.yaml](videos/sundown.yaml): every action but a look, and a background that changes twice
 - [all-at-once.yaml](videos/all-at-once.yaml): what can happen at once, in three scenes, with music
   and sounds
+- [faces.yaml](videos/faces.yaml): faces that change: a smile that grows all through another's line,
+  two feelings at once, and a face changed at once at a word
 
 ## To change something
 

@@ -57,6 +57,11 @@ It writes each episode it takes as `cartoons/videos/<episode>.yaml`, and what yo
    talkers face each other; that two who talk at once have a caption each; that a new character
    reads as one (eyes and mouth on the body, the arm at its side, raised in a wave, straight ahead
    in a point).
+   Faces too: take a frame just after each `feel` has ended, and one from the middle of each that
+   lasts a line or more (`takes=`). Check that each face reads as its feeling, one you could name
+   from the picture alone; that the brows are on the face, not on the sky, the hair or a hat; and
+   that a new character's face changes at all when it feels (brows, lids, a curved mouth): one that
+   stays as drawn has eyes or a mouth the face cannot be drawn on.
 3. What you could not get right in a picture, change in the video file itself, and make again:
    `make` redoes only the stages a change goes into.
 

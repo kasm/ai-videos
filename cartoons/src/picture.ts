@@ -3,6 +3,7 @@
 // same frame is the same text, and the same pixels. The script names actions; how each looks (the
 // numbers below) is the plugin's.
 import type { Library as LibraryFile, Shown, ShownAction } from "ai-videos/plugin";
+import { eyesSvg, faceOf, feelsAny, feelsBetween, mouthSvg, type Feelings } from "./face.ts";
 import { ARM, PACE, STAGE, readLibrary, type Library, type Pose } from "./library.ts";
 import type { Did, Setting } from "./script.ts";
 
@@ -57,6 +58,8 @@ export interface Actor {
   arm: number;
   /** How open its eyes are: 1, or less in a blink. */
   eyes: number;
+  /** What it feels, each emotion 0 to 1 (face.ts); with none, its face is as the library draws it. */
+  feels?: Feelings;
 }
 
 export interface Staging {
@@ -163,9 +166,10 @@ function placeIn(actions: Acted[], who: string, begins: Point, ago: number): Poi
  * What a frame of a compiled scenario shows (the tool's AGENTS.md, "A script"), as a staging: the
  * scene's characters as it begins, and then as their actions have them by now, each on its own channel,
  * whose actions are one after another: where a walk has it, how far round a turn or a look, how high a
- * jump over that, and where its arm is. Places depend on no facing, so they come first: a look goes by
- * where the two are, or were as it ended. The background is the last one it has changed to, or the one it
- * begins with.
+ * jump over that, where its arm is, and what its face feels: each emotion's weight on its way from the
+ * set before to the new one, slow at both ends. Places depend on no facing, so they come first: a look
+ * goes by where the two are, or were as it ended. The background is the last one it has changed to, or
+ * the one it begins with.
  */
 export function scriptStaging(library: Library, shown: Shown): Staging {
   const { background, characters } = shown.setting as unknown as Setting;
@@ -173,7 +177,7 @@ export function scriptStaging(library: Library, shown: Shown): Staging {
   const actions = shown.actions as unknown as Acted[];
   let backdrop = background;
   const placeOf = (who: string, ago = 0) => placeIn(actions, who, characters[who]!.at, ago);
-  const cast = new Map(Object.entries(characters).map(([name, { facing }]) => [name, { at: placeOf(name), facing: facing as number, high: 0, arm: armAt("stand", time) }]));
+  const cast = new Map(Object.entries(characters).map(([name, { facing }]) => [name, { at: placeOf(name), facing: facing as number, high: 0, arm: armAt("stand", time), feels: undefined as Feelings | undefined }]));
   for (const did of actions) {
     const { who, progress, into, length } = did;
     if (did.action === "background") {
@@ -188,11 +192,13 @@ export function scriptStaging(library: Library, shown: Shown): Staging {
       const ago = Math.max(0, into - length);
       one.facing = lookAt(one.facing, placeOf(target, ago)[0] - placeOf(who, ago)[0], Math.max(1, Math.min(PASS, apart)), did);
     } else if (did.action === "jump") one.high = hopAt(did.values.times, progress);
+    else if (did.action === "feel") one.feels = feelsBetween(did.values.from, did.values.to, ease(progress));
     else one.arm = armBetween(did.values.from, did.values.to, progress, time);
   }
   return {
     background: backgroundOf(library, backdrop),
-    characters: [...cast].map(([name, { at: [x, y], facing, high, arm }]) => ({ name, at: [x, y - high], facing: thin(facing), arm, eyes: eyesAt(name, time) })),
+    // Who has felt nothing yet has no feelings at all, and is the actor it was before faces felt.
+    characters: [...cast].map(([name, { at: [x, y], facing, high, arm, feels }]) => ({ name, at: [x, y - high], facing: thin(facing), arm, eyes: eyesAt(name, time), ...(feels ? { feels } : {}) })),
   };
 }
 
@@ -232,11 +238,17 @@ function blink(shapes: Shape[], open: number): Shape[] {
 /**
  * A character's parts in the order written, around the point between its feet: mirrored when it
  * faces left, its `mouth` as open as `mouth` says, its `eyes` as the blink leaves them, and its
- * `arm` turned around the shoulder. A part that is as written is drawn as written.
+ * `arm` turned around the shoulder. A part that is as written is drawn as written. A character that
+ * feels has its eyes and its mouth drawn by its face (face.ts), where the face can be drawn on them.
  */
-function characterSvg(character: Character, actor: Actor, mouth: number): string {
+export function characterSvg(character: Character, actor: Actor, mouth: number): string {
   const facing = n(actor.facing, 10000);
-  const parts = Object.entries(character.parts).map(([part, shapes]) => {
+  const face = feelsAny(actor.feels) ? faceOf(actor.feels!) : undefined;
+  const parts = Object.entries(character.parts).map(([part, shapes], i, all) => {
+    // What is drawn behind the eyes, the face they are on: the parts before them but the arm, which moves.
+    const behind = () => all.slice(0, i).flatMap(([other, shapes]) => (other === ARM ? [] : shapes));
+    const felt = !face ? undefined : part === MOUTH ? mouthSvg(shapes, face, mouth, MOUTH_OPEN) : part === EYES ? eyesSvg(actor.name, shapes, behind(), face, actor.eyes) : undefined;
+    if (felt !== undefined) return felt;
     if (part === MOUTH && mouth > 0) shapes = shapes.map((shape) => openMouth(shape, mouth));
     if (part === EYES && actor.eyes < 1) shapes = blink(shapes, actor.eyes);
     const svg = shapes.map(shapeSvg).join("");

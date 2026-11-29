@@ -12,6 +12,7 @@
   "scripts": {
     "video": "npm --prefix .. run -s video --",
     "test": "node --test src/*.test.ts",
+    "faces": "node src/faces.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

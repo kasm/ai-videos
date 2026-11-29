@@ -1,0 +1,32 @@
+# Faces that show what the characters feel, and change as the story goes (feel, in CLAUDE.md's "The
+# script"). Maya's smile grows all through Pip's long line and stays, then she is glad and doubtful at
+# once; Pip is glad as it answers. In the evening Bramble grows sad at its own pace, is startled at once
+# at a word, is glad as it speaks, and then feels nothing again, as everyone does when a scene begins.
+use: cartoon # the plugin that draws it; the voices are library.yaml's, the other settings package.json's "ai-videos"
+
+scenes:
+  - background: meadow
+    places: { pip: left, maya: right }
+    faces: { maya: left } # Maya looks at Pip
+    script: |
+      [news] pip say: Maya, the little bird came back to its nest this morning, and now there are three tiny blue eggs in it.
+      & maya feel joy=0.9 takes=news.length
+      maya say: Three eggs! How wonderful.
+      maya feel joy=0.6 suspicion=0.8
+      maya say: Are you sure you counted them right?
+      pip say: I am sure. I counted them twice.
+      & pip feel joy=0.5
+  - background: sundown
+    places: { pip: left, bramble: middle }
+    faces: { bramble: left } # Bramble looks the way Pip comes from
+    script: |
+      narrator say: In the evening, Bramble is alone in the meadow.
+      bramble feel sadness=0.7
+      bramble say: Nobody came to play with me today.
+      pip walk to=left-of(bramble, near)
+      & [here] pip say: Bramble, I am here!
+      bramble feel surprise=1 takes=0.1s @ here.word(here)
+      bramble feel joy=1
+      & bramble say: Pip! You came after all!
+      bramble feel
+      & narrator say: And the two of them played until the stars came out.

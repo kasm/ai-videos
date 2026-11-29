@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emotions on a toy face: three ways to combine them</title>
+<style>
+  :root { color-scheme: light dark; --page: #fbf8f2; --card: #ffffff; --ink: #2f2a24; --soft: #7a7268; --rule: #e3dccd; --accent: #c2410c; --bad: #b91c1c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #1c1a17; --card: #26231f; --ink: #ece7df; --soft: #a59c8f; --rule: #3a362f; --accent: #fb923c; --bad: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 20px 60px; background: var(--page); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; max-width: 78ch; }
+  .soft { color: var(--soft); }
+  .board { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; margin-top: 20px; }
+  @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 16px 18px; }
+  .row { display: grid; grid-template-columns: 86px 1fr 44px; gap: 10px; align-items: center; margin: 6px 0; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  button { font: inherit; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--rule); background: var(--page); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  label.check { display: flex; gap: 8px; align-items: baseline; margin: 10px 0 0; }
+  .faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 620px) { .faces { grid-template-columns: 1fr; } }
+  figure { margin: 0; text-align: center; }
+  figure svg { width: 100%; max-width: 250px; height: auto; overflow: hidden; border-radius: 12px; }
+  figcaption b { display: block; }
+  figcaption span { color: var(--soft); font-size: 13px; }
+  .scroll { overflow-x: auto; margin-top: 18px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  th, td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--rule); }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--soft); font-weight: 600; }
+  td.out { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Emotions on a toy face: three ways to combine them</h1>
+  <p>Eight emotions drive one face of sixteen numbers (brows, lids, gaze, mouth, cheeks). Move two sliders at once and compare the three faces: the same intensities, combined three ways.</p>
+  <p class="soft">The demonstration of <code>docs/facial-emotions.md</code>. Its numbers are illustrations: they are not measured, and they are not the app's design.</p>
+
+  <div class="board">
+    <section class="card" aria-label="Intensities">
+      <div id="sliders"></div>
+      <div class="buttons" id="presets"></div>
+      <label class="check"><input type="checkbox" id="staged" checked> <span>Features come in by stages <span class="soft">(off: one pose, scaled)</span></span></label>
+      <label class="check"><input type="checkbox" id="correctives" checked> <span>Pair correctives <span class="soft">(the rules' face only)</span></span></label>
+    </section>
+
+    <section class="card" aria-label="Faces">
+      <div class="faces">
+        <figure><svg id="mix" viewBox="-110 -122 220 232" role="img" aria-label="The mean of the poses"></svg><figcaption><b>The mean</b><span>linear interpolation: the poses averaged by intensity</span></figcaption></figure>
+        <figure><svg id="sum" viewBox="-110 -122 220 232" role="img" aria-label="The sum of the poses"></svg><figcaption><b>The sum</b><span>each pose added at its intensity, nothing limited</span></figcaption></figure>
+        <figure><svg id="rules" viewBox="-110 -122 220 232" role="img" aria-label="The rules' face"></svg><figcaption><b>The rules</b><span>a region to who claims it most, correctives, soft limits</span></figcaption></figure>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Feature</th><th>Region</th><th>Range</th><th>Mean</th><th>Sum</th><th>Rules</th></tr></thead>
+          <tbody id="numbers"></tbody>
+        </table>
+      </div>
+      <p class="soft" style="margin-top:10px">A red number is outside what the face can do.</p>
+    </section>
+  </div>
+</main>
+<script type="module">
+/*CORE*/
+
+const names = Object.keys(EMOTIONS);
+const weights = Object.fromEntries(names.map((name) => [name, 0]));
+const PRESETS = {
+  "Joy + suspicion": { joy: 1, suspicion: 1 },
+  "Joy + shyness": { joy: 1, shyness: 1 },
+  "Joy + sadness": { joy: 1, sadness: 1 },
+  "Joy + anger": { joy: 1, anger: 1 },
+  "Fear + surprise": { fear: 1, surprise: 1 },
+  "Anger + disgust": { anger: 1, disgust: 1 },
+  "Clear": {},
+};
+
+const sliders = document.getElementById("sliders");
+for (const name of names) {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = `<label for="w-${name}">${name}</label><input type="range" id="w-${name}" min="0" max="100" value="0"><output id="o-${name}">0 %</output>`;
+  sliders.append(row);
+  row.querySelector("input").addEventListener("input", (event) => {
+    weights[name] = Number(event.target.value) / 100;
+    draw();
+  });
+}
+
+const presets = document.getElementById("presets");
+for (const [label, preset] of Object.entries(PRESETS)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", () => {
+    for (const name of names) {
+      weights[name] = preset[name] ?? 0;
+      document.getElementById(`w-${name}`).value = String(weights[name] * 100);
+    }
+    draw();
+  });
+  presets.append(button);
+}
+
+const staged = document.getElementById("staged");
+const correctives = document.getElementById("correctives");
+staged.addEventListener("change", draw);
+correctives.addEventListener("change", draw);
+
+function draw() {
+  for (const name of names) document.getElementById(`o-${name}`).textContent = `${Math.round(weights[name] * 100)} %`;
+  const faces = {};
+  for (const mode of ["mix", "sum", "rules"]) {
+    faces[mode] = combine(weights, { mode, staged: staged.checked, correctives: correctives.checked });
+    document.getElementById(mode).innerHTML = drawFace(faces[mode]);
+  }
+  const cell = (value, low, high) => `<td${value < low - 1e-9 || value > high + 1e-9 ? ' class="out"' : ""}>${value.toFixed(2)}</td>`;
+  document.getElementById("numbers").innerHTML = Object.entries(PARAMS)
+    .map(([param, [region, low, high]]) => `<tr><td>${param}</td><td>${region}</td><td>${low} to ${high}</td>${cell(faces.mix[param], low, high)}${cell(faces.sum[param], low, high)}${cell(faces.rules[param], low, high)}</tr>`)
+    .join("");
+}
+
+document.querySelector("#presets button").click();
+</script>
+</body>
+</html>

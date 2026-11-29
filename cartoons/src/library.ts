@@ -26,10 +26,10 @@ export const GROUND = 880;
 
 /**
  * An action's own pace: a walk at `walk` px a second, a turn in `turn` seconds, a jump in `hop`
- * seconds a hop, and an arm reaches a new pose in `arm` seconds. `hold` is how long the check takes
- * an action it refuses to be, so that the rest is still worked out.
+ * seconds a hop, an arm reaches a new pose in `arm` seconds, and a face what it feels next in `feel`.
+ * `hold` is how long the check takes an action it refuses to be, so that the rest is still worked out.
  */
-export const PACE = { walk: 320, turn: 0.5, hop: 0.6, hold: 1, arm: 0.3 } as const;
+export const PACE = { walk: 320, turn: 0.5, hop: 0.6, hold: 1, arm: 0.3, feel: 0.5 } as const;
 
 export const name = z.string().regex(/^[a-z][a-z0-9-]*$/, "use lowercase letters, digits and dashes, a letter first");
 const point = z.tuple([z.number(), z.number()]);
