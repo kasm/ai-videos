@@ -13,11 +13,12 @@ research, and a quote is from an opened text. "Abstract only" means only the
 abstract was read. "Not opened" means the source is cited from another one
 that was. My own readings are marked as mine.
 
-**The demonstrations** are in `docs/facial-emotions/`: six figures, shown
-below, and [demo.html](facial-emotions/demo.html), a page with a slider for
-each emotion (open it in a browser). They are drawn by one toy face of
-fifteen numbers. Its numbers are illustrations: not measured, and not the
-app's design.
+**The demonstrations** are in `docs/facial-emotions/`: seven figures,
+shown below, and [demo.html](facial-emotions/demo.html), a page with a
+slider for each emotion (open it in a browser). They are drawn by one toy
+face of sixteen numbers. Its numbers are illustrations: not measured, and
+not the app's design. `node docs/facial-emotions/make/figures.mjs` draws
+them all again from the face's code, `make/face-core.mjs`.
 
 ## In short
 
@@ -45,12 +46,15 @@ app's design.
 7. **Asymmetry is its own channel.** Contempt, a smirk and suspicion are
    one-sided. A symmetric face cannot show them, and in a study asymmetric
    faces scored much better for "suspicious" and "smirk".
-8. **The mouth is shared with speech.** Every system that has both gives
+8. **Shyness is a display in time.** What is measured is embarrassment:
+   the eyes go down first, then a smile is held back by pressed lips. The
+   blush comes after the display is over, and is the sign in drawings.
+9. **The mouth is shared with speech.** Every system that has both gives
    the mouth a rule: who owns it, or which part of it each owns.
-9. **Change is not a linear fade.** Natural faces change feature by feature,
-   at speeds that depend on the emotion, and the craft's rule is that the
-   eyes go first, by a few frames.
-10. **What is not known:** nobody has compared the mixing methods on the
+10. **Change is not a linear fade.** Natural faces change feature by
+    feature, at speeds that depend on the emotion, and the craft's rule is
+    that the eyes go first, by a few frames.
+11. **What is not known:** nobody has compared the mixing methods on the
     same faces. The methods rest on anatomy, on craft and on each author's
     examples (section 8).
 
@@ -128,11 +132,11 @@ Two facts from the same sources matter for everything below:
   recognised at the lowest intensity, and fear badly at any (Bartneck and
   Reichenbach).
 
-![Seven poses of the toy face: neutral, joy, sadness, anger, fear, surprise, disgust, suspicion](facial-emotions/poses.svg)
+![Eight poses of the toy face: neutral, joy, sadness, anger, fear, surprise, disgust, suspicion, shyness](facial-emotions/poses.svg)
 
 *The toy face: two brows (height, slant), an upper and a lower lid to each
-eye, a gaze, and a mouth (curve, opening, width, skew). Seven emotions are
-poses of these fifteen numbers.*
+eye, a gaze, a mouth (curve, opening, width, skew) and a mark on the
+cheeks. The plan's eight emotions are poses of these sixteen numbers.*
 
 ### 1.3 What a cartoon adds
 
@@ -159,6 +163,79 @@ poses of these fifteen numbers.*
   ([The Lexicon of Comicana](https://en.wikipedia.org/wiki/The_Lexicon_of_Comicana)).
 - **Studios enumerate** a character's expressions on a model sheet, each
   drawn by hand ([examples on Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Model_sheets)).
+
+### 1.4 Shyness
+
+Shyness is on the cartoons' list (9.1) and is no basic emotion. No study
+was found that measures a shy face in adults. What is measured is
+**embarrassment**, and shyness itself only in infants and children.
+
+- **Embarrassment is a sequence, not a pose.** In 35 embarrassed and 28
+  amused adults, coded by action units
+  ([Keltner, 1995](https://greatergood.berkeley.edu/dacherkeltner/docs/keltner.embarrassment.jpsp.1995.pdf)):
+  the eyes go down (94 % of the embarrassed, 72 % of the amused), the smile
+  is held back (83 % against 48 %), the head goes down (51 % against 17 %),
+  and sometimes a hand touches the face. The eyes went down first in 81 %
+  of the displays. It begins about 0.7 s after its cause and has "a
+  duration of about 5 s".
+- **The smile fights itself.** What holds it back are actions that
+  "counteracted the upward pull of the zygomatic major": pressed lips
+  (AU 24) in four cases of five, a dimple, corners pulled down. And the
+  smile is of the mouth alone, without the eyes (71 % against 39 %).
+- **As a still face:** "Eyelids narrowed, controlled smile, head turned and
+  down", the eyes down
+  ([Cordaro et al., 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6901814):
+  AUs 7, 12, 15, 52, 54, 64).
+- **Shyness in children** is coded as a smile with the gaze or the head
+  turned away just before the smile's height (the coy smile, "positive
+  shyness"), or as a frown with the same turning away ("negative shyness"):
+  "The essence of shyness is therefore an approach-avoidance conflict"
+  ([Colonnesi et al., 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5487817)).
+  Coy smiles appear from two or three months
+  ([Reddy, 2000](https://researchportal.port.ac.uk/en/publications/coyness-in-early-infancy/),
+  abstract only).
+- **Against shame and sadness.** Shame is the gaze and the head down with
+  no smile, and a slumped body
+  ([Chung and Robins, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4550404);
+  [Tracy and Matsumoto, 2008](https://pmc.ncbi.nlm.nih.gov/articles/PMC2575323)).
+  Viewers seldom confuse the two (Keltner). Asked to name an embarrassed
+  face freely, they most often said "sad".
+- **How well it reads:** 62 to 67 % of American viewers named embarrassment
+  from photographs, and 12 % of Korean ones (Chung and Robins).
+- **The blush is late, and not needed.** The display is read "within 5 s",
+  and the blush "reaches its peak about 15 to 20 s" later
+  ([Keltner and Buswell, 1997](https://greatergood.berkeley.edu/dacherkeltner/docs/keltner.buswell.psychbull.1997.pdf)).
+  People judged embarrassment from the behaviour alone (Keltner, 1995).
+  But a blush is read kindly: faces with one were rated more favourably
+  after a mishap
+  ([Dijk, de Jong and Peters, 2009](https://cris.maastrichtuniversity.nl/en/publications/the-remedial-value-of-blushing-in-the-context-of-transgressions-a/),
+  abstract only).
+- **In drawings the blush is the sign.** "A red cheek or hatchings on the
+  cheek represents blushing, usually used when embarrassed by romantic
+  feelings" (Manga iconography); the lines are *tere-sen*, "embarrassed
+  lines. Shy lines"
+  ([Japanese with Anime](https://japanesewithanime.com/2020/03/blushing-lines.html)).
+  The emoji 😳 is "intended to depict such feelings as embarrassment":
+  raised brows, wide eyes, a small closed mouth, blushing cheeks
+  ([Emojipedia](https://emojipedia.org/flushed-face)).
+- **As a mix** it is near to joy held back: a smile, what holds it, and a
+  gaze turned away. With a frown in place of the smile it is the anxious
+  kind: children's social anxiety goes with negative shyness and against
+  positive (Colonnesi et al.). Plutchik's wheel has no shyness; its shame
+  is fear with disgust.
+
+**On a face alone:** the eyes down and to the side, first; the lids
+narrowed; a small smile with the lips pressed; a mark on the cheeks. The
+head turned and lowered, and the hand at the face, cannot be shown. No
+source gives the brows: the raised brows of 😳 describe a drawing.
+
+![Shyness at five levels, and joy with shyness: the mean, by region, and with a corrective](facial-emotions/shyness.svg)
+
+*Shyness on the toy face, its brows left as they are. Above: its features
+come in by embarrassment's order, the eyes first and the blush last. Below:
+with joy, the mean is half of each; by region, shy eyes sit over an open
+laugh; the pair's corrective holds the laugh back, as a smile control does,
+into a bashful smile.*
 
 ## 2. Intensity
 
@@ -580,7 +657,7 @@ every number):
   region, and each claim (strength times priority) cubed, so that the
   stronger claim wins more clearly;
 - a pair's corrective, weighted by the product of the two strengths (4.4):
-  joy with suspicion, joy with sadness, joy with anger;
+  joy with suspicion, joy with sadness, joy with anger, joy with shyness;
 - every number bent into its range (4.7).
 
 ## 5. The mouth is shared with speech
@@ -707,6 +784,9 @@ read.*
   cartoon the story and the words around a face do much of the work (my
   reading).
 - **Suspicion has no measured face.** Its drawing is a convention (4.6).
+- **Shyness has no measured face in adults.** What is drawn is
+  embarrassment's display, and half of that is the head and the hand
+  (1.4).
 - **Not opened**, and cited only through others: Breazeal's 2003 paper on
   Kismet's readability, Albrecht et al.'s "Mixed feelings" (2005), the
   Emotion Disc (Ruttkay et al., 2003), Saldien et al. on the robot Probo,
@@ -715,44 +795,131 @@ read.*
 
 ## 9. For the cartoons
 
-My reading of the above against what the cartoons have now. Nothing here is
-decided.
+My reading of the above against what was asked and what the cartoons have
+now. It decides nothing: a step's design is settled in chat.
 
-**What the faces have:** a character is rectangles and ellipses; its `eyes`
-part blinks (the shapes close towards their middle line), and its `mouth`,
-one flat ellipse, grows downwards with the voice. There are no brows and no
-lids, and a mouth cannot curve.
+### 9.1 What was asked
 
-**What the research says they would need**, most telling first:
+On 2026-11-28, when the plan for the feature was drafted:
 
-1. Brows: height and slant, each side on its own. The first carrier of
-   emotion, and the cartoons have none.
-2. The mouth's form: corners up or down, width, one corner higher. Its
-   opening stays the voice's, so speech and emotion would own different
-   numbers of one mouth, as Live2D does it (5).
-3. Lids: an upper and a lower one to each eye. A blink already closes the
-   eyes, so a lid is a blink held part-way; a blink over a narrowed eye is
-   the case Live2D's Multiply is for (4.3).
-4. A gaze: the pupils' place.
-5. Disgust is the one emotion these features show badly (1.1).
+- a fixed list of emotions, which the plan names: joy, sadness, anger,
+  fear, surprise, disgust, suspicion and shyness;
+- a line of a script gives a character a set of them, each with a weight
+  from 0 to 1 (joy 0.6 with suspicion 0.8), written by the AI that writes
+  the scenario;
+- the face only: no pose, no voice;
+- new art is fine;
+- a face changes gradually: one character's smile grows while another
+  speaks.
 
-**The mixing, from the simplest:**
+So an emotion is a state that stays until a line changes it, and any of the
+list at any strengths must make one face.
+
+### 9.2 What the faces have
+
+Checked in `cartoons/src/` on 2026-11-29.
+
+- A shape is a `rect` or an `ellipse`: a place, a size, a colour. It cannot
+  turn and it cannot curve (`library.ts`).
+- `eyes` is one list of shapes, the whites and then the pupils, told apart
+  by their order alone. A blink squashes all of them towards their middle
+  line (`blink`, `picture.ts`).
+- `mouth` is one flat ellipse that grows downwards with the voice
+  (`openMouth`).
+- There are no brows, no lids and no cheeks.
+- A character's width counts every shape of every part (`widthOf`,
+  `places.ts`): art wider than the body moves who may stand where.
+- A state that stays has a model, the arm's pose: the check remembers it,
+  and the picture eases from the old one to the new.
+- A script can already make a change last through another's line, with
+  `takes=prev.length`. A fitted action, and `arrive`, are held between half
+  and twice the action's own pace.
+
+### 9.3 What each feature must do
+
+| Feature | What the research asks of it | Today |
+| --- | --- | --- |
+| Brows | height and slant, each side on its own: the first carrier (1.2) | none; a shape can move and grow, but not slant |
+| The mouth's form | corners up or down, width, one corner higher (1.1) | an ellipse cannot curve |
+| The mouth's opening | the voice's, as now (5) | there |
+| Lids | cover part of an eye from above and from below, each eye on its own (1.2, 4.6) | a blink shrinks the pupil with the white: it is no lid |
+| Gaze | the pupils moved within the whites (4.6) | the pupils are known only by their order |
+| Cheeks | a blush, for shyness (1.4) | none |
+
+The two features that carry the most, a brow's slant and a mouth's curve,
+are the two the format cannot draw. Either the format gains them (a turn
+for a shape, and a shape that curves), or the plugin draws the brows and
+the mouth's curve itself, from where the library puts them.
+
+### 9.4 The list on this face
+
+What the research leads to expect of each. The sheet of faces will say.
+
+| Emotion | Carried by | Expect |
+| --- | --- | --- |
+| Joy | the mouth's corners, then the lower lids | the easiest: read from the lowest strength (1.2) |
+| Surprise | brows high, eyes wide, mouth a tall O | easy, and it needs no slant |
+| Sadness | brows slanted, inner ends up; corners down | needs the slant; read fully only from about 40 % (2.2) |
+| Anger | brows down in a V, eyes narrowed | needs the slant; read fully only from about 40 % (2.2) |
+| Fear | brows high with inner ends up, eyes wide, mouth open and wide | hard at any strength, and close to surprise (1.2, 3.2) |
+| Disgust | the nose | the weakest: there is no nose, and mixed with anger it is seen as anger (1.1, 3.2) |
+| Suspicion | one brow up and one down, lids narrowed, a glance sideways | needs each side on its own; a convention, not a measured face (4.6) |
+| Shyness | the eyes down and aside, a small smile with pressed lips, lids narrowed, a mark on the cheeks | no measured face in adults: it is embarrassment's, less the head and the hand; without the smile it reads as shame or sadness (1.4) |
+
+### 9.5 The mixing
+
+One emotion at a time is not what was asked. That leaves two of the
+families of section 4:
 
 | Option | What it gives | What it leaves out |
 | --- | --- | --- |
-| A. One emotion at a time, with a strength | grading; every face checked by eye | mixes, unless each is added as an emotion of its own ("sly") |
-| B. A and Grimace's priority formula | any two emotions at any strengths, from one table | pairs that move the same feature may look wrong |
-| C. B and a corrective for the pairs used | those pairs mended | a correction to draw for each such pair |
+| B. Grimace's priority formula (4.2) | any emotions at any strengths, from one table of priorities | a pair that moves the same feature may look wrong |
+| C. B, and a corrective for a pair (4.4) | that pair mended | a correction to make for each such pair |
 
-A is McCloud's way and the cheapest in code. B is one formula and a table
-of priorities, and it is what a 2D face of this kind has used (Grimace). C
-is B grown where a pair asks for it. The toy face is C, to show all three
-at once.
+Eight emotions make 28 pairs, and nobody draws 28. B covers them all with
+one formula, and it is what a 2D face of this kind has used. C is B grown
+where a pair asks for it, so B comes first. Which pairs ask is seen on a
+sheet of faces: each emotion alone, one emotion in five steps, a pair that
+pulls apart (joy with sadness), and a pair that pulls the same way (fear
+with surprise). The toy face is C.
 
-**Open questions for the design:** whether brows and lids are drawn in the
-library or worked out by the plugin from the eyes; how a script names an
-emotion and its strength; how a change is timed against the lines; whether
-an emotion is a state that stays or an action with an end.
+### 9.6 Over time
+
+- **Ease the weights, not the picture.** Each emotion's strength goes from
+  the old one to the new, and every frame's face is worked out from the
+  strengths by the same rule as any mix. A fade from one drawn face to
+  another is the linear mix of section 3.
+- **A slow change shows every level.** A smile grown over six seconds
+  passes through each strength, so each must be a face: features by stages
+  (2.4).
+- **A quick change hides its middle** (6). The arm's 0.3 s is of that kind.
+- The research would also give each emotion its own pace (sadness slow,
+  surprise fast) and the eyes a lead of a few frames (6). A first version
+  needs neither.
+
+### 9.7 While speaking and blinking
+
+The mouth's opening is the voice's and its form the emotion's: two numbers
+of one mouth (5). A blink over narrowed eyes multiplies what the lids left
+open, and does not add to it (4.3).
+
+### 9.8 What the research would tell a chat
+
+- One or two emotions in a set: more are not read (3.2, 8).
+- Strengths in steps of about 0.2: finer is not seen (2.2).
+- 0.3 is already a clear face, and 1 is for the extremes (2.2).
+
+### 9.9 Still open
+
+- Whether the format gains a slant and a curve, or the plugin draws them.
+- Whether a face at rest may change. Brows that are always there redraw
+  every cartoon made so far. Brows that show only with a feeling leave them
+  as they are, and emoji draw brows that way, only on the faces that feel
+  (my observation). But then a brow comes in over a stretch of the
+  strength (2.4), not at once.
+- Whether an emotion that a line leaves out goes to 0 or stays as it was:
+  "no opinion" against "neutral" (4.3).
+- How a scene begins with a feeling.
 
 ## 10. Demonstrative materials
 
@@ -760,13 +927,15 @@ an emotion is a state that stays or an action with an end.
 
 | File | What it shows |
 | --- | --- |
-| [demo.html](facial-emotions/demo.html) | interactive: seven sliders, and the mean, the sum and the rules side by side, with every number |
-| [poses.svg](facial-emotions/poses.svg) | seven emotions on fifteen numbers |
+| [demo.html](facial-emotions/demo.html) | interactive: eight sliders, and the mean, the sum and the rules side by side, with every number |
+| [poses.svg](facial-emotions/poses.svg) | eight emotions on sixteen numbers |
+| [shyness.svg](facial-emotions/shyness.svg) | shyness by stages, and with joy |
 | [intensity.svg](facial-emotions/intensity.svg) | a scaled pose against staged features |
 | [cancel.svg](facial-emotions/cancel.svg) | joy with sadness: the mean cancels |
 | [overdrive.svg](facial-emotions/overdrive.svg) | fear with surprise: the sum goes off the model |
 | [joy-suspicion.svg](facial-emotions/joy-suspicion.svg) | the question's example, six ways |
 | [transition.svg](facial-emotions/transition.svg) | a change as a mix |
+| `make/` | what draws all of these: the toy face (`face-core.mjs`), the figures (`figures.mjs`) and the demo's page (`demo.template.html`) |
 
 **To play with** (each page opened; none could be run during the research,
 so whether it works in your browser is for you to see):
@@ -830,6 +999,19 @@ Opened in full unless marked.
 - Rychlowska et al. [Functional smiles](https://pmc.ncbi.nlm.nih.gov/articles/PMC6056899/). Psychological Science, 2017. Abstract only.
 - Rozin, Cohen. [High frequency of facial expressions corresponding to confusion, concentration, and worry](https://pubmed.ncbi.nlm.nih.gov/12899317/). Emotion, 2003. Abstract only.
 - Senechal, Turcot, el Kaliouby. [Smile or Smirk?](https://www.affectiva.com/wp-content/uploads/2017/03/Smile_or_Smirk_Automatic_Detection_of_Spontaneous_Asymmetric_Smiles_to_Understand_Vi.pdf) Affectiva.
+
+**Shyness and embarrassment**
+
+- Keltner. [Signs of appeasement: Evidence for the distinct displays of embarrassment, amusement, and shame](https://greatergood.berkeley.edu/dacherkeltner/docs/keltner.embarrassment.jpsp.1995.pdf). JPSP, 1995.
+- Keltner, Buswell. [Embarrassment: its distinct form and appeasement functions](https://greatergood.berkeley.edu/dacherkeltner/docs/keltner.buswell.psychbull.1997.pdf). Psychological Bulletin, 1997.
+- Cordaro et al. [The Recognition of 18 Facial-Bodily Expressions Across Nine Cultures](https://pmc.ncbi.nlm.nih.gov/articles/PMC6901814). Emotion, 2019.
+- Colonnesi et al. [Social Anxiety Symptoms in Young Children](https://pmc.ncbi.nlm.nih.gov/articles/PMC5487817). J. Abnormal Child Psychology, 2017. And [What coy smiles say about positive shyness in early infancy](https://www.dare.uva.nl/id/910f6db9-8c42-49be-8d7d-3b1f3b07bed4). Infancy, 2013. Abstract only.
+- Reddy. [Coyness in early infancy](https://researchportal.port.ac.uk/en/publications/coyness-in-early-infancy/). Developmental Science, 2000. Abstract only.
+- Draghi-Lorenz, Reddy, Morris. [Young infants can be perceived as shy, coy, bashful, embarrassed](https://researchportal.port.ac.uk/en/publications/young-infants-can-be-perceived-as-shy-coy-bashful-embarrassed/). Infant and Child Development, 2005. Abstract only.
+- Chung, Robins. [How embarrassment and shame are recognised in the United States and Korea](https://pmc.ncbi.nlm.nih.gov/articles/PMC4550404). PLoS One 10(8), e0136411, 2015. The link's words are mine, not the title.
+- Tracy, Matsumoto. [The spontaneous expression of pride and shame](https://pmc.ncbi.nlm.nih.gov/articles/PMC2575323). PNAS, 2008.
+- Dijk, de Jong, Peters. [The remedial value of blushing in the context of transgressions and mishaps](https://cris.maastrichtuniversity.nl/en/publications/the-remedial-value-of-blushing-in-the-context-of-transgressions-a/). Emotion, 2009. Abstract only.
+- [Blushing lines](https://japanesewithanime.com/2020/03/blushing-lines.html). Japanese with Anime, 2020. Emojipedia. [Flushed Face](https://emojipedia.org/flushed-face). [Shyness](https://en.wikipedia.org/wiki/Shyness). Wikipedia.
 
 **Schematic and robot faces**
 
