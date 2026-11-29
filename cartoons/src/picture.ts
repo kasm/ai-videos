@@ -244,8 +244,10 @@ function blink(shapes: Shape[], open: number): Shape[] {
 export function characterSvg(character: Character, actor: Actor, mouth: number): string {
   const facing = n(actor.facing, 10000);
   const face = feelsAny(actor.feels) ? faceOf(actor.feels!) : undefined;
-  const parts = Object.entries(character.parts).map(([part, shapes]) => {
-    const felt = !face ? undefined : part === MOUTH ? mouthSvg(shapes, face, mouth, MOUTH_OPEN) : part === EYES ? eyesSvg(actor.name, shapes, face, actor.eyes) : undefined;
+  const parts = Object.entries(character.parts).map(([part, shapes], i, all) => {
+    // What is drawn behind the eyes, the face they are on: the parts before them but the arm, which moves.
+    const behind = () => all.slice(0, i).flatMap(([other, shapes]) => (other === ARM ? [] : shapes));
+    const felt = !face ? undefined : part === MOUTH ? mouthSvg(shapes, face, mouth, MOUTH_OPEN) : part === EYES ? eyesSvg(actor.name, shapes, behind(), face, actor.eyes) : undefined;
     if (felt !== undefined) return felt;
     if (part === MOUTH && mouth > 0) shapes = shapes.map((shape) => openMouth(shape, mouth));
     if (part === EYES && actor.eyes < 1) shapes = blink(shapes, actor.eyes);

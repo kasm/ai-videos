@@ -83,10 +83,11 @@ give the tool the paths from there: `make cartoons/videos/<name>.yaml`):
 
 - `npm test`: the tests (`node --test`); `npm run typecheck`.
 - `npm run faces`: the sheet of faces, `out/faces.html`, to judge them by
-  eye: Pip, Bramble and Maya (or the characters named after `--`), each
-  emotion at 0.5 and 1, joy in five steps and sets of two, each face still,
-  blinking and talking, and each emotion on the whole character, as big
-  as a video shows it.
+  eye: first every character side by side, each emotion at 1 and joy 0.6
+  with suspicion 0.8; then each (every one in the library, or those named
+  after `--`) with each emotion at 0.5 and 1, joy in five steps and sets of
+  two, each face still, blinking and talking, and each emotion on the
+  whole character, as big as a video shows it.
 - `npm run -s video -- story stories/<name>.md`: the three below in one
   command, by the clipboard, for the user in a terminal on Windows: the
   prompt copied for the chat, each answer the user copies added to
@@ -199,18 +200,23 @@ looks wrong has a correction of its own (`PAIRS`). The plugin draws it
 from the eyes and the mouth the library has, and nothing else:
 
 - a brow above each eye, in the pupil's colour, which shows only as the
-  face moves it: with no feeling, and in joy, there is none;
-- the lids cut the eye's white, and the body behind shows through, with
-  a line at each lid's edge; a blink squashes the eye between its lids,
-  so narrowed eyes close further;
+  face moves it: with no feeling, and in joy, there is none. On a face
+  nearly as dark as the pupils (Mole's) it is lighter, halfway from the
+  face's colour to white;
+- the lids cut the eye's white, with a line at each lid's edge, and are
+  the face's colour: the last shape drawn before the eyes that covers the
+  whole of an eye (the body, Bramble's face), so a stripe that only
+  crosses the eye (Badger's) does not show through them. A blink squashes
+  the eye between its lids, so narrowed eyes close further;
 - the pupils move with the gaze, never further out than they are drawn;
 - the mouth is drawn as a curve, the library's ellipse when at rest, and
   the voice opens it from where the face has it;
 - a blush under each eye.
 
-With no feeling the character is drawn as before, frame for frame. A
-character whose eyes are not white ellipses each with a pupil, or whose
-mouth is not one ellipse, shows no feeling there.
+With no feeling the character is drawn as before, frame for frame. Every
+character in the library shows each emotion so. A character whose eyes
+are not white ellipses each with a pupil, or whose mouth is not one
+ellipse, shows no feeling there.
 
 A face changes as a script's `feel` says (The script, below): each
 emotion's weight goes from the set before to the new one, slow at both

@@ -1,8 +1,9 @@
-// npm run faces [-- <character> ...]: a sheet of faces, out/faces.html, to judge them by eye. Each
-// character (Pip, Bramble and Maya when none is named) with each emotion at 0.5 and at 1, joy in five
-// steps, and sets of two; each face still, blinking and talking; and every emotion at 1 on the whole
-// character, as big as a frame of a video shows it. Drawn by the plugin's own code from library.yaml.
-// Not part of the plugin: it reads and writes files, which the plugin never does.
+// npm run faces [-- <character> ...]: a sheet of faces, out/faces.html, to judge them by eye. First every
+// character side by side, each emotion at 1 and joy 0.6 with suspicion 0.8; then each character (every one
+// in the library when none is named) with each emotion at 0.5 and at 1, joy in five steps, and sets of two;
+// each face still, blinking and talking; and every emotion at 1 on the whole character, as big as a frame
+// of a video shows it. Drawn by the plugin's own code from library.yaml. Not part of the plugin: it reads
+// and writes files, which the plugin never does.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -40,6 +41,9 @@ const ROWS: { heading: string; sets: Feelings[] }[] = [
   },
 ];
 
+/** Every character side by side: no feeling, each emotion at 1, and a set of two. */
+const OVERVIEW: Feelings[] = [{}, ...EMOTIONS.map((emotion) => ({ [emotion]: 1 })), { joy: 0.6, suspicion: 0.8 }];
+
 const label = (feels: Feelings) => Object.entries(feels).map(([emotion, weight]) => `${emotion} ${weight}`).join(", ") || "none";
 
 /** The box around a character's face, px from the point between its feet: its eyes and its mouth, with room for brows raised and a mouth open wide. */
@@ -75,13 +79,16 @@ function whole(name: string, character: Character, feels: Feelings): string {
 }
 
 function sheet(characters: [string, Character][]): string {
+  const heads = OVERVIEW.map((feels) => `<th>${label(feels)}</th>`).join("");
+  const lines = characters.map(([name, character]) => `<tr><th><a href="#${name}">${name}</a></th>${OVERVIEW.map((feels) => `<td>${face(name, character, feels, STATES[0]!)}</td>`).join("")}</tr>`);
+  const overview = `<h2>Every character</h2><table><tr><th></th>${heads}</tr>${lines.join("")}</table>`;
   const sections = characters.map(([name, character]) => {
     const rows = ROWS.map(({ heading, sets }) => {
       const cells = sets.map((feels) => `<figure>${STATES.map((state) => face(name, character, feels, state)).join("")}<figcaption>${label(feels)}</figcaption></figure>`);
       return `<h3>${heading}</h3><div class="row">${cells.join("")}</div>`;
     });
     const sizes = [{}, ...EMOTIONS.map((emotion) => ({ [emotion]: 1 })), { joy: 0.6, suspicion: 0.8 }].map((feels) => `<figure>${whole(name, character, feels)}<figcaption>${label(feels)}</figcaption></figure>`);
-    return `<section><h2>${name}</h2>${rows.join("")}<h3>As big as a video shows it</h3><div class="row">${sizes.join("")}</div></section>`;
+    return `<section id="${name}"><h2>${name}</h2>${rows.join("")}<h3>As big as a video shows it</h3><div class="row">${sizes.join("")}</div></section>`;
   });
   return `<!doctype html>
 <html lang="en">
@@ -97,11 +104,16 @@ function sheet(characters: [string, Character][]): string {
   figure { margin: 0; padding: 6px; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
   figure img { display: inline-block; margin-right: 3px; }
   figcaption { font-size: 13px; text-align: center; color: #333; }
+  table { border-collapse: collapse; }
+  th { font-size: 13px; font-weight: 600; color: #333; padding: 4px 6px; text-align: center; }
+  tr > th:first-child { text-align: right; font-size: 15px; }
+  td { padding: 3px; vertical-align: bottom; text-align: center; }
 </style>
 </head>
 <body>
 <h1>Faces</h1>
-<p>Each face three times: still, half-way through a blink, and talking. Drawn by the cartoon plugin from <code>library.yaml</code>: <code>npm run faces</code> in <code>cartoons/</code>.</p>
+<p>Drawn by the cartoon plugin from <code>library.yaml</code>: <code>npm run faces</code> in <code>cartoons/</code>. First every character side by side, then each on its own, each face three times: still, half-way through a blink, and talking.</p>
+${overview}
 ${sections.join("\n")}
 </body>
 </html>
@@ -110,7 +122,7 @@ ${sections.join("\n")}
 
 const { characters } = library();
 const names = process.argv.slice(2);
-const chosen = names.length > 0 ? names : ["pip", "bramble", "maya"];
+const chosen = names.length > 0 ? names : Object.keys(characters);
 for (const name of chosen) if (!characters[name]) throw new Error(`library.yaml has no character "${name}"`);
 mkdirSync(here("out"), { recursive: true });
 writeFileSync(here("out/faces.html"), sheet(chosen.map((name) => [name, characters[name]!])));

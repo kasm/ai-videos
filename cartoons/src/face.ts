@@ -203,7 +203,43 @@ interface Eye {
   pupils: Ellipse[];
 }
 
-const inside = ([x, y]: [number, number], { at: [cx, cy], size: [w, h] }: Ellipse) => ((x - cx) / (w / 2)) ** 2 + ((y - cy) / (h / 2)) ** 2 < 1;
+/** Whether a point is inside a shape as SVG draws it: a rect's corners rounded by `round`, at most half of each side. */
+function inside([x, y]: [number, number], shape: Shape): boolean {
+  const [[cx, cy], [w, h]] = [shape.at, shape.size];
+  if (shape.shape === "ellipse") return ((x - cx) / (w / 2)) ** 2 + ((y - cy) / (h / 2)) ** 2 < 1;
+  const [dx, dy] = [Math.abs(x - cx), Math.abs(y - cy)];
+  if (dx > w / 2 || dy > h / 2) return false;
+  const [rx, ry] = [Math.min(shape.round ?? 0, w / 2), Math.min(shape.round ?? 0, h / 2)];
+  const [ex, ey] = [dx - (w / 2 - rx), dy - (h / 2 - ry)];
+  return ex <= 0 || ey <= 0 || (ex / rx) ** 2 + (ey / ry) ** 2 < 1;
+}
+
+/**
+ * The colour of the face around an eye: the last shape drawn before the eyes that covers all of its white
+ * (a body, a face on it), not a stripe or a patch that only crosses it. Nothing, when none does.
+ */
+function skinOf({ at: [cx, cy], size: [w, h] }: Ellipse, behind: Shape[]): string | undefined {
+  const rim = Array.from({ length: 16 }, (_, k): [number, number] => [cx + (w / 2) * Math.cos((k * Math.PI) / 8), cy + (h / 2) * Math.sin((k * Math.PI) / 8)]);
+  return behind.findLast((shape) => rim.every((point) => inside(point, shape)))?.fill;
+}
+
+/** A colour's relative luminance, 0 for black to 1 for white (WCAG's). */
+function luminance(colour: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** How far apart two colours' lightness is: 1 for the same, 21 for black on white (WCAG's contrast ratio). */
+const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+
+/** Halfway from a colour to white, or to black, whichever is further from it. */
+function away(colour: string): string {
+  const end = contrast(colour, "#ffffff") > contrast(colour, "#000000") ? 255 : 0;
+  return `#${[1, 3, 5].map((i) => Math.round((parseInt(colour.slice(i, i + 2), 16) + end) / 2).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** The least contrast a brow in the pupils' colour has with the face it is drawn on: less, and it is drawn lighter (or darker). */
+const BROW_CONTRAST = 1.5;
 
 /**
  * A character's eyes, as its `eyes` part draws them: each shape whose middle is inside an earlier, larger
@@ -242,16 +278,18 @@ const BLUSH = { fill: "#ff4f6d", opacity: 0.45 };
 /**
  * The `eyes` part of a character that feels: under each eye a blush, each eye between its lids and looking
  * where the face says, squashed towards the part's middle line by a blink (`open`, 1 with none), and a brow
- * above each, which shows only as far as the face moves it. `id` is the character's, for the clips. Nothing,
- * when the part has no eyes the face can be drawn on.
+ * above each, which shows only as far as the face moves it. The lids are the face's colour, and so is what
+ * a brow stands out from: the shapes `behind` the eyes tell it (see `skinOf`). `id` is the character's, for
+ * the clips. Nothing, when the part has no eyes the face can be drawn on.
  */
-export function eyesSvg(id: string, shapes: Shape[], face: Face, open: number): string | undefined {
+export function eyesSvg(id: string, shapes: Shape[], behind: Shape[], face: Face, open: number): string | undefined {
   const eyes = eyesOf(shapes);
   if (!eyes || eyes.length === 0) return undefined;
   const middle = eyes.reduce((sum, { white }) => sum + white.at[0], 0) / eyes.length;
   const top = Math.min(...shapes.map(({ at, size }) => at[1] - size[1] / 2));
   const bottom = Math.max(...shapes.map(({ at, size }) => at[1] + size[1] / 2));
   const blinkAt = (top + bottom) / 2;
+  const lidSkins: string[] = [];
   const blushes: string[] = [];
   const drawn: string[] = [];
   const brows: string[] = [];
@@ -261,6 +299,7 @@ export function eyesSvg(id: string, shapes: Shape[], face: Face, open: number): 
     const [cx, cy] = white.at;
     const [w, h] = white.size;
     const dark = pupils[0]?.fill ?? "#2b2d42";
+    const skin = skinOf(white, behind);
     const lidTop = face[`lidTop${side}`];
     const wide = Math.max(0, -lidTop);
     const shut = Math.max(0, lidTop);
@@ -300,7 +339,10 @@ export function eyesSvg(id: string, shapes: Shape[], face: Face, open: number): 
       lids.push(clip("bottom", `<path clip-rule="evenodd" d="M${n(x0)} ${n(y0)}H${n(x1)}V${n(y1)}H${n(x0)}Z${circle}"/>`));
       lines.push(`<circle cx="${n(cx)}" cy="${n(below)}" r="${n(r)}"${stroke}/>`);
     }
-    // The white and its pupils within both lids, and each lid's edge within the white.
+    // The lids are the face's colour where they cut the eye, so a stripe that crosses the eye does not show
+    // through: under the blush, which is on them as on the cheek. Over them the white and its pupils within
+    // both lids, and each lid's edge within the white.
+    if (lids.length > 0 && skin) lidSkins.push(ellipseSvg({ ...white, size: [2 * rx, 2 * ry], fill: skin }));
     const lidded = lids.reduce((svg, within) => `<g clip-path="${within}">${svg}</g>`, eye);
     const edged = lines.length > 0 ? `<g clip-path="${clip("white", `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}"/>`)}">${lines.join("")}</g>` : "";
     drawn.push(defs.join("") + lidded + edged);
@@ -313,11 +355,14 @@ export function eyesSvg(id: string, shapes: Shape[], face: Face, open: number): 
       const [innerX, outerX] = [cx + inner * 0.55 * w, cx - inner * 0.55 * w];
       const [innerY, outerY] = [y - tilt * 0.22 * h, y + tilt * 0.08 * h];
       const arch = 0.2 * w + Math.max(0, browY) * 0.1 * w;
-      brows.push(`<path d="M${n(outerX)} ${n(outerY)}Q${n(cx)} ${n((innerY + outerY) / 2 - arch)} ${n(innerX)} ${n(innerY)}" fill="none" stroke="${dark}" stroke-width="${n(0.16 * w)}" stroke-linecap="round"${shows < 1 ? ` opacity="${n(shows)}"` : ""}/>`);
+      // In the pupils' colour, unless the face is nearly as dark (a black mole): then lighter than the face.
+      const colour = skin && contrast(dark, skin) < BROW_CONTRAST ? away(skin) : dark;
+      brows.push(`<path d="M${n(outerX)} ${n(outerY)}Q${n(cx)} ${n((innerY + outerY) / 2 - arch)} ${n(innerX)} ${n(innerY)}" fill="none" stroke="${colour}" stroke-width="${n(0.16 * w)}" stroke-linecap="round"${shows < 1 ? ` opacity="${n(shows)}"` : ""}/>`);
     }
   });
   const blink = open < 1 ? ` transform="matrix(1 0 0 ${n(open)} 0 ${n(blinkAt * (1 - open))})"` : "";
-  return `${blushes.join("")}<g${blink}>${drawn.join("")}</g>${brows.join("")}`;
+  const skins = lidSkins.length > 0 ? `<g${blink}>${lidSkins.join("")}</g>` : "";
+  return `${skins}${blushes.join("")}<g${blink}>${drawn.join("")}</g>${brows.join("")}`;
 }
 
 /**

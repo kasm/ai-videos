@@ -19,8 +19,16 @@
   other videos in `cartoons/videos/`, `make --fit` again, wrote the same
   `compiled.json` and drew every frame's SVG as before, hashed as `make`
   hashes them; `faces.yaml`'s page drew its 873 frames as the video's
-  `.svgs`. The user watched both and accepted them that day. **Next:
-  step 3.**
+  `.svgs`. The user watched both and accepted them that day.
+- Step 3 done 2026-11-29. Checked by `npm test` (85 pass in
+  `cartoons/`, 403 here) and `npm run typecheck` in both; each of the 22
+  other videos in `cartoons/videos/` drew every frame's SVG from its
+  `compiled.json` as before, hashed as `make` hashes them, and `make
+  videos/hello.yaml` wrote its `.svgs` as before; `faces.yaml`'s 873
+  frames drew the same pixels as before. Each character but Mole, Badger
+  and Marten (a few faint pixels) drew the same pixels as before in 65
+  sets, still, blinking and talking. The user accepted the sheet of all
+  fourteen on `cartoons/out/faces.html` that day. **Next: step 4.**
 
 
 ## Goal

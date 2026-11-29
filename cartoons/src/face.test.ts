@@ -141,9 +141,41 @@ test("talking opens the mouth from where the face has it", () => {
 });
 
 test("a blink closes the eyes between their lids, and leaves the brows", () => {
-  const svg = eyesSvg("pip", pip.parts.eyes!, faceOf({ anger: 1 }), 0.4)!;
+  const svg = eyesSvg("pip", pip.parts.eyes!, pip.parts.body!, faceOf({ anger: 1 }), 0.4)!;
   assert.match(svg, /^<g transform="matrix\(1 0 0 0\.4 0 -150\)">.*<\/g><path [^>]*stroke-linecap="round"[^>]*\/><path [^>]*\/>$/, "the eyes squashed towards the part's middle, y -250; the brows after them");
+  assert.match(svg, /^<g transform="matrix\(1 0 0 0\.4 0 -150\)"><ellipse [^>]*fill="#f2a33a"\/>/, "the lids, Pip's colour, squashed with them");
   assert.match(svg, /clip-path="url\(#pip-eye0-top\)"/, "the upper lid cuts the eye");
+});
+
+test("the lids are the face's colour, not a stripe's that crosses the eye; a brow on a face nearly as dark as the pupils is lighter", () => {
+  // A badger as dark as a mole: a white stripe up through each eye, and pupils nearly as dark as the fur.
+  const { brock } = readLibrary({
+    file: "library",
+    raw: {
+      characters: {
+        brock: {
+          parts: {
+            body: [
+              { shape: "rect", at: [0, -160], size: [250, 320], round: 115, fill: "#2b2d38" },
+              { shape: "rect", at: [-35, -245], size: [26, 110], round: 13, fill: "#f0f2f5" },
+              { shape: "rect", at: [35, -245], size: [26, 110], round: 13, fill: "#f0f2f5" },
+            ],
+            eyes: [
+              { shape: "ellipse", at: [-38, -235], size: [42, 48], fill: "#ffffff" },
+              { shape: "ellipse", at: [38, -235], size: [42, 48], fill: "#ffffff" },
+              { shape: "ellipse", at: [-26, -232], size: [18, 22], fill: "#14151a" },
+              { shape: "ellipse", at: [50, -232], size: [18, 22], fill: "#14151a" },
+            ],
+          },
+        },
+      },
+    },
+  }).characters;
+  const svg = eyesSvg("brock", brock!.parts.eyes!, brock!.parts.body!, faceOf({ anger: 1 }), 1)!;
+  assert.match(svg, /^<g><ellipse [^>]*fill="#2b2d38"\/><ellipse [^>]*fill="#2b2d38"\/><\/g>/, "the lids are the fur's, under the eyes");
+  assert.equal((svg.match(/stroke="#95969c" stroke-width="[\d.]+" stroke-linecap="round"/g) ?? []).length, 2, "the brows halfway from the fur to white");
+  assert.equal((eyesSvg("pip", pip.parts.eyes!, pip.parts.body!, faceOf({ anger: 1 }), 1)!.match(/stroke="#2b2d42" stroke-width="[\d.]+" stroke-linecap="round"/g) ?? []).length, 2, "Pip's are the pupils' colour");
+  assert.doesNotMatch(eyesSvg("brock", brock!.parts.eyes!, [], faceOf({ anger: 1 }), 1)!, /fill="#2b2d38"/, "with nothing behind the eyes, nothing colours the lids");
 });
 
 test("eyes that are no whites with pupils show no feeling, and are drawn as written", () => {
